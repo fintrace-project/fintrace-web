@@ -1,11 +1,13 @@
 import { Check, ChevronsUpDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { BalanceChartView, CashflowChartView } from '@/components/balance-chart'
 import { LoadError } from '@/components/load-error'
 import { PageHeader } from '@/components/page-header'
-import { PresetPicker } from '@/components/preset-picker'
+import { Panel } from '@/components/panel'
+import { Chips, PeriodPicker } from '@/components/period-bar'
+import { PeriodSummary } from '@/components/period-summary'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,62 +15,94 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Account, BalanceSeries, Cashflow } from '@/core/api'
-import {
-  cashflowOf,
-  currenciesOf,
-  dailyFetchWindow,
-  granularityFor,
-  lineOf,
-  type DateWindow,
-} from '@/core/charts/windows'
+import { cashflowOf, granularityFor, lineOf, type DateWindow } from '@/core/charts/windows'
+import { displayCurrency } from '@/core/currencies'
 import { isoDate } from '@/core/dates'
-import { useAccounts } from '@/hooks/use-accounts'
+import { parsePeriod, periodParam, periodWindow, type Period } from '@/core/periods'
+import { useAccounts, useCurrencyTotals } from '@/hooks/use-accounts'
 import { useBalanceSeries } from '@/hooks/use-balance-series'
 import { useCashflow } from '@/hooks/use-cashflow'
-import { useMediaQuery } from '@/hooks/use-media-query'
+import { useWorkspace } from '@/hooks/use-workspaces'
 import { cn } from '@/lib/utils'
 
+// One currency's balance line and, in a panel of its own, its income and expense bars, over a period picked as on
+// the Statistics page. Everything shown is in the URL, so a reload or a link shows the same charts: `?period=`
+// (this year when absent), `?currency=`, `?account=`.
 export function ChartsPage() {
   // WorkspaceLayout renders this page only for a workspace id it has found
   const workspaceId = useParams().workspaceId!
+  const workspace = useWorkspace(workspaceId)!
   const { t } = useTranslation()
   const [today] = useState(() => isoDate(new Date()))
-  const [accountId, setAccountId] = useState<string>()
-  const [picked, setPicked] = useState<DateWindow>()
-  // A wheel scrolls the page over a chart, so how to zoom with one is said; touch pinches as it would anyway
-  const mouse = useMediaQuery('(pointer: fine)')
+  const [params, setParams] = useSearchParams()
 
-  // The monthly series of the whole history fixes where "All" begins; Core starts it at the first activity
+  const thisYear = today.slice(0, 4)
+  const raw = params.get('period')
+  const period: Period = raw === null ? { kind: 'year', year: thisYear } : parsePeriod(raw, today)
+  const window = periodWindow(period, today)
+
+  const accounts = useAccounts(workspaceId)
+  const account = accounts.data?.find((candidate) => candidate.id === params.get('account'))
+  const accountId = account?.id
+  const held = useCurrencyTotals(workspaceId).data?.byCurrency.map((amount) => amount.currency) ?? []
+  const currency =
+    account?.currency ?? displayCurrency(held, params.get('currency') ?? undefined, workspace.defaultCurrency)
+
+  // Every control replaces the entry, as on Statistics, so Back leaves the page
+  const update = (changes: Record<string, string | undefined>) =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous)
+        for (const [key, value] of Object.entries(changes)) {
+          if (value === undefined) next.delete(key)
+          else next.set(key, value)
+        }
+        return next
+      },
+      { replace: true },
+    )
+
+  // The monthly series of the whole history fixes where all time begins; Core starts it at the first activity
   const history = useBalanceSeries(workspaceId, { granularity: 'MONTH', accountId })
   const span =
     history.data && history.data.buckets.length > 0 ? { from: history.data.from, to: today } : undefined
-  const window = picked ?? span
-  const granularity = window ? granularityFor(window) : 'MONTH'
-  const fetched = granularity === 'DAY' && window ? dailyFetchWindow(window, today) : undefined
-  const request = { granularity, from: fetched?.from, to: fetched?.to, accountId }
+  const shown = window ?? span
+  const request = {
+    granularity: shown ? granularityFor(shown) : ('MONTH' as const),
+    from: window?.from,
+    to: window?.to,
+    accountId,
+  }
   const series = useBalanceSeries(workspaceId, request)
-  // The same request: without a `from`, Core starts the bars at the first operation, inside the line's span
+  // Without a `from`, Core starts the bars at the first income or expense, never an anchor or a transfer
   const cashflow = useCashflow(workspaceId, request)
   const error = history.error ?? series.error ?? cashflow.error
-
-  const pickAccount = (id: string | undefined) => {
-    setAccountId(id)
-    setPicked(undefined)
-  }
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('sections.charts')} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <AccountPicker workspaceId={workspaceId} accountId={accountId} onPick={pickAccount} />
-        {span && window && (
-          <>
-            <PresetPicker history={span} window={window} onPick={setPicked} />
-            <span className="text-sm text-muted-foreground sm:ml-auto">
-              {t(`charts.granularity.${granularity}`)} · {t(mouse ? 'charts.mouseHint' : 'charts.touchHint')}
-            </span>
-          </>
+        <PeriodPicker
+          workspaceId={workspaceId}
+          period={period}
+          today={today}
+          onPick={(next) =>
+            update({ period: next.kind === 'year' && next.year === thisYear ? undefined : periodParam(next) })
+          }
+        />
+        <AccountPicker
+          accounts={accounts.data}
+          accountId={accountId}
+          onPick={(id) => update({ account: id })}
+        />
+        {!account && held.length > 1 && (
+          <Chips
+            label={t('statistics.currency')}
+            options={held.map((code) => ({ value: code, label: code }))}
+            value={currency}
+            onPick={(value) => update({ currency: value })}
+          />
         )}
       </div>
 
@@ -84,104 +118,75 @@ export function ChartsPage() {
         />
       ) : !history.data || !series.data || !cashflow.data ? (
         <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
-      ) : !span || !window ? (
+      ) : !span ? (
         <p className="text-sm text-muted-foreground">{t('charts.empty')}</p>
       ) : (
-        <Charts
-          workspaceId={workspaceId}
-          series={series.data}
-          cashflow={cashflow.data}
-          window={window}
-          today={today}
-          onWindow={setPicked}
-        />
+        <>
+          <PeriodSummary totals={cashflow.data.totals} currency={currency} />
+          {/* One time axis for both: the period, or for all time from the balance's first activity to today */}
+          <Panel title={t('charts.balanceIn', { currency })}>
+            <BalanceLine
+              currency={currency}
+              today={today}
+              series={series.data}
+              bounds={{ from: window?.from ?? series.data.from, to: window?.to ?? today }}
+            />
+          </Panel>
+          <Panel title={t('charts.cashflowIn', { currency })}>
+            <CashflowBars
+              currency={currency}
+              cashflow={cashflow.data}
+              bounds={{ from: window?.from ?? series.data.from, to: window?.to ?? today }}
+            />
+          </Panel>
+        </>
       )}
     </div>
   )
 }
 
-function Charts({
-  workspaceId,
-  series,
-  cashflow,
-  window,
-  today,
-  onWindow,
-}: {
-  workspaceId: string
-  series: BalanceSeries
-  cashflow: Cashflow
-  window: DateWindow
-  today: string
-  onWindow: (window: DateWindow) => void
-}) {
-  const currencies = currenciesOf(series)
-  // Every chart on the page spans the same dates, so a zoom passed between them means the same days on each
-  const bounds = useMemo(() => ({ from: series.from, to: today }), [series.from, today])
-  return (
-    <div className="flex flex-col gap-4">
-      {currencies.map((currency) => (
-        <CurrencyChart
-          key={currency}
-          group={`charts-${workspaceId}`}
-          currency={currency}
-          series={series}
-          cashflow={cashflow}
-          bounds={bounds}
-          window={window}
-          today={today}
-          onWindow={onWindow}
-        />
-      ))}
-    </div>
-  )
-}
-
-// A currency's balance line, and its income and expense bars under it on the same time axis
-function CurrencyChart({
-  series,
-  cashflow,
+function CashflowBars({
   currency,
-  today,
-  ...chart
+  cashflow,
+  bounds,
 }: {
-  group: string
   currency: string
-  series: BalanceSeries
   cashflow: Cashflow
   bounds: DateWindow
-  window: DateWindow
-  today: string
-  onWindow: (window: DateWindow) => void
 }) {
-  const { t } = useTranslation()
-  const points = useMemo(() => lineOf(series, currency, today), [series, currency, today])
-  const bars = useMemo(() => cashflowOf(cashflow, currency), [cashflow, currency])
-  return (
-    <section aria-label={currency} className="flex flex-col gap-2 rounded-2xl border bg-card px-4 py-3">
-      <h2 className="text-sm font-bold">{currency}</h2>
-      <BalanceChartView currency={currency} points={points} slider={false} {...chart} />
-      <h3 className="text-xs font-semibold text-muted-foreground">{t('charts.cashflow.title')}</h3>
-      <CashflowChartView currency={currency} points={bars} className="h-40" {...chart} />
-    </section>
-  )
+  const points = useMemo(() => cashflowOf(cashflow, currency), [cashflow, currency])
+  return <CashflowChartView currency={currency} points={points} bounds={bounds} />
 }
 
-// "All accounts" or one: one account holds one currency, so one chart
+function BalanceLine({
+  currency,
+  today,
+  series,
+  bounds,
+}: {
+  currency: string
+  today: string
+  series: BalanceSeries
+  bounds: DateWindow
+}) {
+  const points = useMemo(() => lineOf(series, currency, today), [series, currency, today])
+  return <BalanceChartView currency={currency} points={points} bounds={bounds} />
+}
+
+// "All accounts" or one: one account holds one currency, so it decides the line's
 function AccountPicker({
-  workspaceId,
+  accounts,
   accountId,
   onPick,
 }: {
-  workspaceId: string
+  accounts: Account[] | undefined
   accountId: string | undefined
   onPick: (accountId: string | undefined) => void
 }) {
-  const accounts = useAccounts(workspaceId)
   const { t } = useTranslation()
   const label = (account: Account) =>
     account.archived ? t('charts.archivedAccount', { name: account.name }) : account.name
-  const current = accounts.data?.find((account) => account.id === accountId)
+  const current = accounts?.find((account) => account.id === accountId)
 
   return (
     <DropdownMenu>
@@ -197,7 +202,7 @@ function AccountPicker({
           <Check className={cn('size-4', accountId ? 'invisible' : '')} aria-hidden />
           {t('charts.allAccounts')}
         </DropdownMenuItem>
-        {accounts.data?.map((account) => (
+        {accounts?.map((account) => (
           <DropdownMenuItem key={account.id} onSelect={() => onPick(account.id)}>
             <Check className={cn('size-4', account.id === accountId ? '' : 'invisible')} aria-hidden />
             {label(account)}

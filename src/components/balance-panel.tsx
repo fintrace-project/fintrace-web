@@ -11,10 +11,8 @@ import { formatShortDate, splitMoney } from '@/core/format'
 import { useCurrencyTotals } from '@/hooks/use-accounts'
 import { useBalanceSeries } from '@/hooks/use-balance-series'
 
-const noop = () => {}
-
 // The overview's glance at the balance in the display currency the balance widget picks: today's figure, a
-// span to look back over, the line across it. Nothing to zoom or select in the chart; the Charts page is for that.
+// span to look back over, the line across it. The Charts page picks any calendar period.
 export function BalancePanel({ workspaceId, currency }: { workspaceId: string; currency: string }) {
   const { t } = useTranslation()
   const [today] = useState(() => isoDate(new Date()))
@@ -85,15 +83,7 @@ export function BalancePanel({ workspaceId, currency }: { workspaceId: string; c
       ) : points.length === 0 ? (
         <Pending>{t('charts.empty')}</Pending>
       ) : (
-        <BalanceChartView
-          group={`overview-${workspaceId}`}
-          currency={currency}
-          points={points}
-          window={window}
-          onWindow={noop}
-          compact
-          className="h-36"
-        />
+        <BalanceChartView currency={currency} points={points} compact className="h-36" />
       )}
 
       <PresetPicker history={span} window={window} onPick={(_, picked) => setPreset(picked)} small />

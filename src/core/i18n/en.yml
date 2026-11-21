@@ -344,16 +344,16 @@ charts:
     6M: 6M
     1Y: 1Y
     ALL: All
-  granularity:
-    DAY: Daily
-    WEEK: Weekly
-    MONTH: Monthly
-    YEAR: Yearly
-  mouseHint: Drag across a chart to pick a range, Ctrl + scroll to zoom
-  touchHint: Swipe sideways across a chart to pick a range, pinch to zoom
+  balanceIn: Balance in {{currency}}
+  cashflowIn: Income and expenses in {{currency}}
+  summary:
+    label: Period summary
+    income: Income
+    expenses: Expenses
+    net: Net
+    saved: Saved
   empty: No balance recorded yet. Add an account with its balance, or import a dump.
   cashflow:
-    title: Income and expenses
     income: Income
     expense: Expenses
     net: Net

@@ -361,17 +361,17 @@ declare const messages: {
       readonly "1Y": "1Y"
       readonly ALL: "All"
     }
-    readonly granularity: {
-      readonly DAY: "Daily"
-      readonly WEEK: "Weekly"
-      readonly MONTH: "Monthly"
-      readonly YEAR: "Yearly"
+    readonly balanceIn: "Balance in {{currency}}"
+    readonly cashflowIn: "Income and expenses in {{currency}}"
+    readonly summary: {
+      readonly label: "Period summary"
+      readonly income: "Income"
+      readonly expenses: "Expenses"
+      readonly net: "Net"
+      readonly saved: "Saved"
     }
-    readonly mouseHint: "Drag across a chart to pick a range, Ctrl + scroll to zoom"
-    readonly touchHint: "Swipe sideways across a chart to pick a range, pinch to zoom"
     readonly empty: "No balance recorded yet. Add an account with its balance, or import a dump."
     readonly cashflow: {
-      readonly title: "Income and expenses"
       readonly income: "Income"
       readonly expense: "Expenses"
       readonly net: "Net"

@@ -13,12 +13,8 @@ import { cn } from '@/lib/utils'
 type ChartType<P> = new (engine: ChartEngine, element: HTMLElement, options: TimeChartOptions) => TimeChart<P>
 
 interface ChartViewProps {
-  group: string
   currency: string
-  window: DateWindow
-  onWindow: (window: DateWindow) => void
   compact?: boolean
-  slider?: boolean
   className?: string
 }
 
@@ -46,26 +42,17 @@ function coloursOf(element: HTMLElement): ChartColours {
   }
 }
 
-// Mounts one currency's chart of either kind; the page above owns its data, its bounds and its window
+// Mounts one currency's chart of either kind; the page above owns its data and its bounds
 function TimeChartView<P>({
   type,
   data,
   bounds,
-  group,
   currency,
-  window,
-  onWindow,
   compact = false,
-  slider = true,
   className,
 }: ChartViewProps & { type: ChartType<P>; data: P[]; bounds: DateWindow }) {
   const element = useRef<HTMLDivElement>(null)
   const [chart, setChart] = useState<TimeChart<P>>()
-  const handlers = useRef({ onWindow })
-
-  useEffect(() => {
-    handlers.current = { onWindow }
-  }, [onWindow])
 
   useEffect(() => {
     const host = element.current
@@ -74,14 +61,7 @@ function TimeChartView<P>({
     let created: TimeChart<P> | undefined
     void TimeChart.load().then((engine) => {
       if (disposed) return
-      created = new type(engine, host, {
-        group,
-        currency,
-        colours: coloursOf(host),
-        onWindow: (next) => handlers.current.onWindow(next),
-        compact,
-        slider,
-      })
+      created = new type(engine, host, { currency, colours: coloursOf(host), compact })
       setChart(created)
     })
     return () => {
@@ -89,19 +69,13 @@ function TimeChartView<P>({
       created?.dispose()
       setChart(undefined)
     }
-  }, [type, group, currency, compact, slider])
+  }, [type, currency, compact])
 
   useEffect(() => {
     chart?.setData(data, { from: bounds.from, to: bounds.to })
   }, [chart, data, bounds.from, bounds.to])
 
-  useEffect(() => {
-    chart?.setWindow({ from: window.from, to: window.to })
-  }, [chart, window.from, window.to])
-
-  // touch-pan-y: the browser takes only vertical scrolling here, so a sideways drag reaches the slider and pinch
-  // the chart, never the browser's swipe-back
-  return <div ref={element} className={cn('h-56 w-full touch-pan-y', className)} />
+  return <div ref={element} className={cn('h-56 w-full', className)} />
 }
 
 // Without bounds of its own, the line spans its first and last points

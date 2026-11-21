@@ -32,14 +32,6 @@ export function presetWindow(preset: Preset, history: DateWindow): DateWindow {
   return { from: from < history.from ? history.from : from, to: history.to }
 }
 
-// A daily window is fetched alone, the whole history at DAY passing Core's 2,000-bucket cap: widened by a month
-// each side and snapped to whole months, so panning within them asks for nothing new
-export function dailyFetchWindow(window: DateWindow, today: string): DateWindow {
-  const from = addDays(window.from, -31).slice(0, 8) + '01'
-  const to = bucketEnd(addDays(window.to, 31).slice(0, 8) + '01', 'MONTH')
-  return { from, to: to < today ? to : today }
-}
-
 // The bucket's last day, where its balance is drawn: Core's figure is the balance at the bucket's end (§11.4)
 export function bucketEnd(start: string, granularity: Granularity): string {
   const d = localDate(start)
@@ -62,10 +54,6 @@ export function lineOf(series: BalanceSeries, currency: string, today: string): 
     return [[end < today ? end : today, figure.total] as [string, number]]
   })
 }
-
-// The currencies a series holds, in Core's order, for one chart each
-export const currenciesOf = (series: BalanceSeries) =>
-  series.buckets[0]?.balance.byCurrency.map((amount) => amount.currency) ?? []
 
 // One currency's bars: each bucket's figures for it as Core sent them. A currency the selection does not hold
 // has no bucket to show, and none is invented (D3).

@@ -7,10 +7,8 @@ import { Panel, Pending } from '@/components/panel'
 import { cashflowOf } from '@/core/charts/windows'
 import { useYearOfMonths } from '@/hooks/use-cashflow'
 
-const noop = () => {}
-
-// A year of expenses in the display currency, one bar a month from this month last year; the Charts page has the rest. The
-// chart spans to this month's end rather than today, so the current month's bar, drawn mid-month, is never cut.
+// A year of expenses in the display currency, one bar a month from this month last year. The chart spans to this
+// month's end rather than today, so the current month's bar, drawn mid-month, is never cut.
 export function ExpensesPanel({
   workspaceId,
   currency,
@@ -51,16 +49,7 @@ export function ExpensesPanel({
       ) : points.every((point) => point.expense === 0) ? (
         <Pending>{t('overview.noExpenses')}</Pending>
       ) : (
-        <ExpenseChartView
-          group={`overview-expenses-${workspaceId}`}
-          currency={currency}
-          points={points}
-          bounds={window}
-          window={window}
-          onWindow={noop}
-          compact
-          className="h-36"
-        />
+        <ExpenseChartView currency={currency} points={points} bounds={window} compact className="h-36" />
       )}
     </Panel>
   )
