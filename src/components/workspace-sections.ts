@@ -13,10 +13,11 @@ export interface Section {
 
 export const workspaceCategories = (workspaceId: string) => `/w/${workspaceId}/categories`
 
+// On a phone Operations sits in the middle of the tab bar, where entry lands
 export const workspaceSections = (workspaceId: string): Section[] => [
   { to: `/w/${workspaceId}`, key: 'overview', icon: LayoutDashboard },
-  { to: `/w/${workspaceId}/operations`, key: 'operations', icon: List, phoneOnly: true },
   { to: `/w/${workspaceId}/accounts`, key: 'accounts', icon: Wallet },
+  { to: `/w/${workspaceId}/operations`, key: 'operations', icon: List, phoneOnly: true },
   { to: workspaceCategories(workspaceId), key: 'categories', icon: Tags, desktopOnly: true },
   { to: `/w/${workspaceId}/statistics`, key: 'statistics', icon: ChartPie },
   { to: `/w/${workspaceId}/charts`, key: 'charts', icon: ChartLine },

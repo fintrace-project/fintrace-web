@@ -234,6 +234,7 @@ categories:
 
 operations:
   add: Add operation
+  feed: History
   kind:
     EXPENSE: Expense
     INCOME: Income

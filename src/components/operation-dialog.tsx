@@ -13,7 +13,7 @@ import { accentOf } from '@/lib/accent'
 // as soon as a page that can open it shows rather than on the first opening. The browser keeps one copy of a
 // module, so the preload and `lazy` share the same request.
 const loadForm = () => import('@/components/operation-form')
-const OperationLoader = lazy(() => loadForm().then((m) => ({ default: m.OperationLoader })))
+export const OperationLoader = lazy(() => loadForm().then((m) => ({ default: m.OperationLoader })))
 
 // After the page has rendered, so it never competes with the first paint
 function usePreloadedForm(workspace: Workspace) {

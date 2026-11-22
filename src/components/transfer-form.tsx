@@ -9,13 +9,14 @@ import { DateTimePicker } from '@/components/date-time-picker'
 import { FormHeader, type FormKind } from '@/components/form-header'
 import { Problem } from '@/components/problem'
 import { Button } from '@/components/ui/button'
-import { DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import { FormDescription, FormTitle } from '@/components/form-host'
+import { useFormStrip } from '@/lib/form-host'
+import { DialogFooter } from '@/components/ui/dialog'
 import { hasFieldErrors, problemOf, type Account, type TransferFeedItem, type Workspace } from '@/core/api'
 import { nowLocal } from '@/core/dates'
 import { impliedRate, toDecimal } from '@/core/decimal'
 import { formatRate } from '@/core/format'
 import { useCreateTransfer, useReviseTransfer } from '@/hooks/use-transfer-mutations'
-import { formStrip } from '@/lib/form-strip'
 import { cn } from '@/lib/utils'
 
 const capsuleHalf = 'flex-1 basis-0 justify-between bg-transparent focus-visible:ring-inset'
@@ -42,9 +43,9 @@ export function TransferForm(props: TransferProps) {
   if (props.accounts.length < 2) {
     return (
       <div className="flex flex-col gap-4 pb-4">
-        <DialogTitle className="sr-only">{t('transfers.form.title')}</DialogTitle>
+        <FormTitle className="sr-only">{t('transfers.form.title')}</FormTitle>
         <FormHeader value="TRANSFER" onChange={(kind) => props.onSwitch(kind, props.amount)} withTransfer />
-        <DialogDescription>{t('transfers.form.needTwoAccounts')}</DialogDescription>
+        <FormDescription>{t('transfers.form.needTwoAccounts')}</FormDescription>
         <DialogFooter>
           <Button asChild className="h-11 font-bold md:h-9">
             <Link to={`/w/${props.workspace.id}/accounts`}>{t('operations.form.toAccounts')}</Link>
@@ -70,6 +71,7 @@ function TransferFields({
   const revise = useReviseTransfer(workspace.id)
   const save = transfer ? revise : create
   const { t } = useTranslation()
+  const strip = useFormStrip()
   const filled = transfer ?? template
   const [source, setSource] = useState(
     accounts.find((each) => each.id === (filled?.source.accountId ?? accountId)) ?? accounts[0]!,
@@ -141,9 +143,9 @@ function TransferFields({
 
   return (
     <form onSubmit={submit} className="flex min-w-0 flex-1 flex-col gap-5">
-      <DialogTitle className="sr-only">
+      <FormTitle className="sr-only">
         {t(transfer ? 'transfers.form.editTitle' : 'transfers.form.title')}
-      </DialogTitle>
+      </FormTitle>
       <FormHeader
         value="TRANSFER"
         onChange={(kind) => onSwitch(kind, amount)}
@@ -240,7 +242,7 @@ function TransferFields({
       <CommentInput value={comment} onChange={setComment} error={undefined} />
 
       {failure && !hasFieldErrors(failure) && <Problem error={failure} />}
-      <div className={formStrip}>
+      <div className={strip}>
         <div className="flex gap-2">
           <Button
             type="submit"

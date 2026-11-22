@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useFormHost } from '@/lib/form-host'
 import { DialogClose } from '@/components/ui/dialog'
 import type { CategoryKind } from '@/core/api'
 import { cn } from '@/lib/utils'
@@ -25,18 +26,21 @@ export function FormHeader({
     : withTransfer
       ? ['EXPENSE', 'INCOME', 'TRANSFER']
       : ['EXPENSE', 'INCOME']
+  const inDialog = useFormHost() === 'dialog'
   return (
     <div className="flex items-center justify-between gap-3">
       <KindToggle value={value} onChange={onChange} kinds={kinds} />
-      <DialogClose asChild>
-        <button
-          type="button"
-          aria-label={t('common.close')}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card outline-none md:size-10 focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <X aria-hidden className="size-4" />
-        </button>
-      </DialogClose>
+      {inDialog && (
+        <DialogClose asChild>
+          <button
+            type="button"
+            aria-label={t('common.close')}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-card outline-none md:size-10 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <X aria-hidden className="size-4" />
+          </button>
+        </DialogClose>
+      )}
     </div>
   )
 }

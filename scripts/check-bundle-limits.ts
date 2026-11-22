@@ -21,15 +21,15 @@ const WORKSPACE = 'src/components/workspace-layout.tsx'
 const INSIDE: Record<string, string[]> = {
   [WORKSPACE]: [SHELL],
   ...Object.fromEntries(
-    ['workspaces', 'workspace-new', 'preferences'].map((page) => [`src/pages/${page}.tsx`, [SHELL]]),
+    ['entry', 'workspaces', 'workspace-new', 'preferences'].map((page) => [`src/pages/${page}.tsx`, [SHELL]]),
   ),
   ...Object.fromEntries(
     [
       'overview',
+      'operations',
       'accounts',
       'account',
       'categories',
-      'operations',
       'statistics',
       'charts',
       'workspace-settings',

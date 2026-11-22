@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, redirect, type LoaderFunctionArgs } from 'react-router'
+import { createBrowserRouter, redirect, type LoaderFunctionArgs } from 'react-router'
 import { getSession, UnauthorizedError } from '@/core/api'
 import { NotFoundPage } from '@/pages/not-found'
 import { RouteErrorPage } from '@/pages/route-error'
@@ -41,9 +41,11 @@ export const router = createBrowserRouter([
     // Once per entry: a session lapsing later is caught by the next read's 401
     shouldRevalidate: () => false,
     children: [
-      // Sign-in returns to `/` (the BFF's callback), so this is where every session starts. Rendered
-      // rather than a loader: the deepest loader's redirect wins, and it would overtake the shell's.
-      { index: true, element: <Navigate to="/workspaces" replace /> },
+      // Rendered rather than a loader: the deepest loader's redirect wins, and it would overtake the shell's
+      {
+        index: true,
+        lazy: { Component: () => import('@/pages/entry').then((m) => m.EntryPage) },
+      },
       {
         path: 'workspaces',
         lazy: { Component: () => import('@/pages/workspaces').then((m) => m.WorkspacesPage) },

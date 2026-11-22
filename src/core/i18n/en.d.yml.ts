@@ -245,6 +245,7 @@ declare const messages: {
   }
   readonly operations: {
     readonly add: "Add operation"
+    readonly feed: "History"
     readonly kind: {
       readonly EXPENSE: "Expense"
       readonly INCOME: "Income"

@@ -12,7 +12,9 @@ import { LoadError } from '@/components/load-error'
 import { Problem } from '@/components/problem'
 import { TransferForm } from '@/components/transfer-form'
 import { Button } from '@/components/ui/button'
-import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { FormDescription, FormTitle } from '@/components/form-host'
+import { useFormStrip } from '@/lib/form-host'
+import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import {
   fieldError,
   hasFieldErrors,
@@ -30,7 +32,6 @@ import { formatDateTime } from '@/core/format'
 import { useAccounts } from '@/hooks/use-accounts'
 import { useCategories } from '@/hooks/use-categories'
 import { useCreateOperation, useReviseOperation } from '@/hooks/use-operation-mutations'
-import { formStrip } from '@/lib/form-strip'
 
 export interface FormProps {
   workspace: Workspace
@@ -122,8 +123,8 @@ function NoAccounts({ workspaceId }: { workspaceId: string }) {
     // Its own bottom padding: the dialog leaves that to the form's pinned button strip
     <div className="flex flex-col gap-4 pb-4">
       <DialogHeader>
-        <DialogTitle>{t('operations.form.title')}</DialogTitle>
-        <DialogDescription>{t('operations.form.noAccounts')}</DialogDescription>
+        <FormTitle>{t('operations.form.title')}</FormTitle>
+        <FormDescription>{t('operations.form.noAccounts')}</FormDescription>
       </DialogHeader>
       <DialogFooter>
         <Button asChild className="h-11 font-bold md:h-9">
@@ -158,6 +159,7 @@ function OperationForm({
   const revise = useReviseOperation(workspace.id)
   const save = operation ? revise : create
   const { t } = useTranslation()
+  const strip = useFormStrip()
   // Editing starts from the operation as the feed shows it, a repeat from its template but dated now; the feed
   // never offers a transfer leg here
   const source = operation ?? template
@@ -225,9 +227,9 @@ function OperationForm({
     // min-w-0: a grid or flex item is otherwise as wide as its widest content. flex-1 with the button's mt-auto
     // keeps the button at the bottom of a phone's full-screen dialog.
     <form onSubmit={submit} className="flex min-w-0 flex-1 flex-col gap-5">
-      <DialogTitle className="sr-only">
+      <FormTitle className="sr-only">
         {t(operation ? 'operations.form.editTitle' : 'operations.form.title')}
-      </DialogTitle>
+      </FormTitle>
 
       {/* A compensation stays on its account, so it is never a transfer */}
       <FormHeader value={kind} onChange={changeKind} withTransfer={!source && !compensation} />
@@ -305,7 +307,7 @@ function OperationForm({
       <CommentInput value={comment} onChange={setComment} error={errorOf('comment')} />
 
       {failure && !hasFieldErrors(failure) && <Problem error={failure} />}
-      <div className={formStrip}>
+      <div className={strip}>
         <div className="flex gap-2">
           <Button
             type="submit"
