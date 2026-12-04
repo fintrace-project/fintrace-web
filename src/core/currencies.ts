@@ -1,3 +1,5 @@
+import type { ConvertedAmount } from '@/core/api'
+
 // The browser's ISO 4217 list, which Core's own check (java.util.Currency) agrees with in practice
 export interface Currency {
   code: string
@@ -50,6 +52,17 @@ export function displayCurrency(
 ): string {
   if (picked && held.includes(picked)) return picked
   return held.includes(workspaceCurrency) ? workspaceCurrency : (held[0] ?? workspaceCurrency)
+}
+
+// The balance widget's order: by share of the converted total, largest first, so it does not move with the target;
+// a currency Core could not convert has no share and goes last. Equal shares keep Core's order (a stable sort).
+export function byShare<T extends { currency: string }>(
+  rows: T[],
+  converted: ConvertedAmount | undefined,
+): T[] {
+  const shares = new Map(converted?.byCurrency.map((row) => [row.currency, row.share ?? undefined]))
+  const shareOf = (row: T) => shares.get(row.currency) ?? -Infinity
+  return rows.toSorted((a, b) => (shareOf(a) === shareOf(b) ? 0 : shareOf(b) - shareOf(a)))
 }
 
 export function matchesCurrency(currency: Currency, query: string): boolean {

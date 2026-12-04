@@ -50,6 +50,12 @@ const rate = new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 })
 
 export const formatRate = (value: number) => rate.format(value)
 
+const chipRate = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+// Core's rate into the target turned round, for the balance widget's chip: what one unit of the target is worth in
+// the row's currency (1 € = 117.78), the one rate the client computes, for showing only
+export const formatInverseRate = (rate: number) => chipRate.format(1 / rate)
+
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 0 })
 
 // "42%", for one of Core's ratios (0.4200); Intl scales it, the client computes nothing

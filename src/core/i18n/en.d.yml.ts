@@ -92,7 +92,12 @@ declare const messages: {
     readonly noIncome: "No income this month"
     readonly noExpenses: "No expenses this month"
     readonly allCategories: "See all categories →"
-    readonly sourceOnly: "{{currency}} accounts only · conversion coming soon"
+    readonly ratesAsOf: "Rates as of {{date}}"
+    readonly notIncluded: "{{currencies}} not included: no rate"
+    readonly conversionUnavailable: "Conversion unavailable · {{currency}} accounts only"
+    readonly converted: "≈ {{amount}}"
+    readonly rate: "1 {{symbol}} = {{rate}}"
+    readonly share: "{{share}} of the total"
     readonly monthChange: "{{change}} this month"
   }
   readonly archive: {

@@ -1,14 +1,22 @@
 import { useTranslation } from 'react-i18next'
 import { LoadError } from '@/components/load-error'
-import type { CurrencyAmount, Workspace } from '@/core/api'
-import { currencySymbol, splitMoney } from '@/core/format'
+import type { ConvertedAmount, CurrencyAmount, Workspace } from '@/core/api'
+import { byShare } from '@/core/currencies'
+import {
+  currencySymbol,
+  formatMoney,
+  formatPercent,
+  formatShortDate,
+  formatInverseRate,
+  splitMoney,
+} from '@/core/format'
 import { useCurrencyTotals } from '@/hooks/use-accounts'
 import { accentOf } from '@/lib/accent'
 import { cn } from '@/lib/utils'
 
-// Each currency's total from Core (4.13a). The converted total and shares wait for conversion (3.10) and the
-// month's change for Core to serve it (3.15), so their places hold placeholders; a row picks the display
-// currency, which the overview holds so its balance chart follows it.
+// Everything held, converted by Core into the display currency (4.13b), and each currency's own total with its
+// share and its converted amount. A row picks the display currency, which the overview holds so the panels below
+// follow it. The month's change waits for Core to serve it (3.15).
 export function BalanceWidget({
   workspace,
   display,
@@ -20,10 +28,11 @@ export function BalanceWidget({
   onPick: (currency: string) => void
   className?: string
 }) {
-  const totals = useCurrencyTotals(workspace.id)
+  const totals = useCurrencyTotals(workspace.id, display)
   const { t } = useTranslation()
 
   const rows = totals.data?.byCurrency
+  const converted = totals.data?.converted ?? undefined
 
   return (
     <section
@@ -35,8 +44,14 @@ export function BalanceWidget({
         <span>{t('totals.monthChange', { change: '—' })}</span>
       </div>
 
-      <Headline total={rows?.find((row) => row.currency === display)} />
-      <p className="-mt-2 text-xs text-muted-foreground">{t('totals.sourceOnly', { currency: display })}</p>
+      <Headline
+        total={
+          converted
+            ? { currency: converted.currency, total: converted.total }
+            : rows?.find((row) => row.currency === display)
+        }
+      />
+      {rows && <Coverage held={rows.map((row) => row.currency)} converted={converted} display={display} />}
 
       {totals.error ? (
         <LoadError
@@ -50,11 +65,13 @@ export function BalanceWidget({
         <p className="text-sm text-muted-foreground">{t('accounts.empty')}</p>
       ) : (
         <ul className="flex flex-col gap-1">
-          {rows.map(({ currency, total }) => (
+          {byShare(rows, converted).map(({ currency, total }) => (
             <li key={currency}>
               <CurrencyRow
                 currency={currency}
                 total={total}
+                share={converted?.byCurrency.find((row) => row.currency === currency)}
+                target={converted?.currency}
                 active={currency === display}
                 onPick={() => onPick(currency)}
               />
@@ -62,11 +79,43 @@ export function BalanceWidget({
           ))}
         </ul>
       )}
+      {converted && (
+        <footer className="mt-auto border-t pt-2 text-xs text-muted-foreground">
+          {t('totals.ratesAsOf', { date: formatShortDate(converted.ratesAsOf) })}
+        </footer>
+      )}
     </section>
   )
 }
 
-// The display currency's own total, unconverted, until Core converts the others into it (3.10)
+// A converted figure never implies full coverage (§11.4): a held currency Core could not convert is named, and with
+// nothing converted the headline is the display currency's own accounts
+function Coverage({
+  held,
+  converted,
+  display,
+}: {
+  held: string[]
+  converted: ConvertedAmount | undefined
+  display: string
+}) {
+  const { t } = useTranslation()
+  if (!converted) {
+    return (
+      <p className="-mt-2 text-xs text-muted-foreground">
+        {t('totals.conversionUnavailable', { currency: display })}
+      </p>
+    )
+  }
+  const missing = held.filter((currency) => !converted.coveredCurrencies.includes(currency))
+  if (missing.length === 0) return null
+  return (
+    <p className="-mt-2 text-xs font-semibold text-warning">
+      {t('totals.notIncluded', { currencies: missing.join(' · ') })}
+    </p>
+  )
+}
+
 function Headline({ total }: { total: CurrencyAmount | undefined }) {
   if (!total) {
     return (
@@ -84,18 +133,28 @@ function Headline({ total }: { total: CurrencyAmount | undefined }) {
   )
 }
 
+// A currency's own total; when Core converted it, its share of the converted total drawn as the row's bar, and in
+// any currency but the target, the rate and what it is worth in the target
 function CurrencyRow({
   currency,
   total,
+  share,
+  target,
   active,
   onPick,
 }: {
   currency: string
   total: number
+  share: ConvertedAmount['byCurrency'][number] | undefined
+  target: string | undefined
   active: boolean
   onPick: () => void
 }) {
+  const { t } = useTranslation()
   const { whole, fraction } = splitMoney(total, currency)
+  const ratio = share?.share
+  const foreign = share && target && target !== currency ? { share, target } : undefined
+  const rate = foreign?.share.rate != null ? formatInverseRate(foreign.share.rate) : undefined
 
   return (
     <button
@@ -103,23 +162,51 @@ function CurrencyRow({
       aria-pressed={active}
       onClick={onPick}
       className={cn(
-        'flex min-h-11 w-full items-center gap-2.5 rounded-xl border px-2 text-left transition-colors',
-        active ? 'border-(--ws) bg-(--ws-soft)' : 'border-transparent bg-muted/50 hover:bg-muted',
+        'relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-xl border bg-muted/50 px-2.5 py-2 text-left transition-colors hover:bg-muted',
+        active ? 'border-(--ws)' : 'border-transparent',
       )}
     >
+      {/* A negative share draws no bar and one above 1 a full one; the figure itself is announced below */}
+      {ratio != null && (
+        <span
+          aria-hidden
+          style={{ ...accentOf(currency), width: `${Math.min(Math.max(ratio, 0), 1) * 100}%` }}
+          className="absolute inset-y-0 left-0 bg-(--ws-soft)"
+        />
+      )}
       <span
         aria-hidden
         style={accentOf(currency)}
-        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-(--ws-soft) text-[10px] font-extrabold text-(--ws)"
+        className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-card text-[11px] font-extrabold text-(--ws)"
       >
         {currencySymbol(currency)}
       </span>
-      {/* Its share of the converted total joins here with conversion (3.10) */}
-      <span className="flex-1 text-sm font-bold">{currency}</span>
-      <span className="text-row font-extrabold whitespace-nowrap">
+      <span className="relative flex min-w-0 flex-1 flex-col">
+        <span className="flex items-center gap-1.5">
+          <span className="text-sm font-bold">{currency}</span>
+          {foreign && rate !== undefined && (
+            <span className="rounded-full border bg-card px-1.5 text-[11px] font-semibold whitespace-nowrap text-muted-foreground tabular-nums">
+              {t('totals.rate', { symbol: currencySymbol(foreign.target), rate })}
+            </span>
+          )}
+        </span>
+        {foreign && (
+          <span className="text-xs whitespace-nowrap text-muted-foreground">
+            {t('totals.converted', {
+              amount: formatMoney(foreign.share.total, foreign.target).replace('-', '−'),
+            })}
+          </span>
+        )}
+      </span>
+      <span className="relative text-row font-extrabold whitespace-nowrap">
         {whole}
         <span className="text-caption font-bold text-muted-foreground">{fraction}</span>
       </span>
+      {ratio != null && (
+        <span className="sr-only">
+          {t('totals.share', { share: formatPercent(ratio).replace('-', '−') })}
+        </span>
+      )}
     </button>
   )
 }

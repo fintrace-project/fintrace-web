@@ -94,7 +94,12 @@ totals:
   noIncome: No income this month
   noExpenses: No expenses this month
   allCategories: See all categories →
-  sourceOnly: '{{currency}} accounts only · conversion coming soon'
+  ratesAsOf: 'Rates as of {{date}}'
+  notIncluded: '{{currencies}} not included: no rate'
+  conversionUnavailable: 'Conversion unavailable · {{currency}} accounts only'
+  converted: '≈ {{amount}}'
+  rate: '1 {{symbol}} = {{rate}}'
+  share: '{{share}} of the total'
   monthChange: '{{change}} this month'
 
 archive:
