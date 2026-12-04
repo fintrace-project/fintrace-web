@@ -433,7 +433,7 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        CoreErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "NOT_AUTHENTICATED" | "NOT_FOUND" | "VERSION_CONFLICT" | "WORKSPACE_STATUS_CONFLICT" | "WORKSPACE_READ_ONLY" | "WORKSPACE_NOT_IMPORTABLE" | "IMPORT_LEASE_LOST" | "ID_TAKEN" | "ACCOUNT_ARCHIVED" | "CATEGORY_ARCHIVED" | "SYSTEM_CATEGORY" | "CATEGORY_KIND_MISMATCH" | "CATEGORY_PARENT_REFUSED" | "OPERATION_CATEGORY_REFUSED" | "TRANSFER_VIA_OPERATIONS" | "ANCHOR_ORDER" | "INTERNAL";
+        CoreErrorCode: "VALIDATION_FAILED" | "MALFORMED_REQUEST" | "NOT_AUTHENTICATED" | "NOT_FOUND" | "VERSION_CONFLICT" | "WORKSPACE_STATUS_CONFLICT" | "WORKSPACE_READ_ONLY" | "WORKSPACE_NOT_IMPORTABLE" | "IMPORT_LEASE_LOST" | "ID_TAKEN" | "ACCOUNT_ARCHIVED" | "CATEGORY_ARCHIVED" | "SYSTEM_CATEGORY" | "CATEGORY_KIND_MISMATCH" | "CATEGORY_PARENT_REFUSED" | "OPERATION_CATEGORY_REFUSED" | "TRANSFER_VIA_OPERATIONS" | "ANCHOR_ORDER" | "INTERNAL" | "CONVERSION_CURRENCY_PROVIDER_NOT_AVAILABLE";
         FieldError: {
             field: string;
             message: string;
@@ -791,6 +791,15 @@ export interface components {
             currency: string;
             total: number;
             coveredCurrencies: string[];
+            /** Format: date */
+            ratesAsOf: string;
+            byCurrency: components["schemas"]["ConvertedCurrencyResponse"][];
+        };
+        ConvertedCurrencyResponse: {
+            currency: string;
+            rate?: number | null;
+            total: number;
+            share?: number | null;
         };
         CurrencyAmountResponse: {
             currency: string;
@@ -2632,6 +2641,7 @@ export interface operations {
                 to?: string;
                 accountIds?: string[];
                 includeArchived?: boolean;
+                targetCurrency?: string;
             };
             header?: never;
             path: {
@@ -2650,7 +2660,7 @@ export interface operations {
                     "*/*": components["schemas"]["CategoryTotalsResponse"];
                 };
             };
-            /** @description Missing or unknown `kind` or `mode`, `from` after `to`, or an `accountIds` not in this workspace */
+            /** @description Missing or unknown `kind` or `mode`, an unknown `currency` or `targetCurrency`, `from` after `to`, or an `accountIds` not in this workspace */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2697,12 +2707,13 @@ export interface operations {
         parameters: {
             query: {
                 limit: number;
-                currency: string;
+                currency?: string;
                 kind: components["schemas"]["CategoryKind"];
                 from?: string;
                 to?: string;
                 accountIds?: string[];
                 includeArchived?: boolean;
+                targetCurrency?: string;
             };
             header?: never;
             path: {
@@ -2721,7 +2732,7 @@ export interface operations {
                     "*/*": components["schemas"]["TopCategoriesResponse"];
                 };
             };
-            /** @description Missing or unknown `kind`, missing or unknown `currency`, `limit` outside 1 to 100, `from` after `to`, or an `accountIds` not in this workspace */
+            /** @description Missing or unknown `kind`, an unknown `currency` or `targetCurrency`, missing `limit` or outside 1 to 100, `from` after `to`, or an `accountIds` not in this workspace */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2763,6 +2774,7 @@ export interface operations {
                 to?: string;
                 accountIds?: string[];
                 includeArchived?: boolean;
+                targetCurrency?: string;
             };
             header?: never;
             path: {
@@ -2781,7 +2793,7 @@ export interface operations {
                     "*/*": components["schemas"]["CashflowResponse"];
                 };
             };
-            /** @description Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, or an `accountIds` not in this workspace */
+            /** @description Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2823,6 +2835,7 @@ export interface operations {
                 to?: string;
                 accountIds?: string[];
                 includeArchived?: boolean;
+                targetCurrency?: string;
             };
             header?: never;
             path: {
@@ -2841,7 +2854,7 @@ export interface operations {
                     "*/*": components["schemas"]["BalancesSeriesResponse"];
                 };
             };
-            /** @description Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, or an `accountIds` not in this workspace */
+            /** @description Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2880,6 +2893,7 @@ export interface operations {
             query?: {
                 asOf?: string;
                 includeArchived?: boolean;
+                targetCurrency?: string;
             };
             header?: never;
             path: {
@@ -2898,7 +2912,7 @@ export interface operations {
                     "*/*": components["schemas"]["BalancesByCurrenciesResponse"];
                 };
             };
-            /** @description Malformed `asOf` or `includeArchived` */
+            /** @description Malformed `asOf` or `includeArchived`, or an unknown `targetCurrency` */
             400: {
                 headers: {
                     [name: string]: unknown;
