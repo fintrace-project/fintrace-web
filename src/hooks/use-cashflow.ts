@@ -55,8 +55,8 @@ export function useYearOfMonths(workspaceId: string, targetCurrency: string) {
 
 // The heatmap's days, one bucket each, for a period of at most 366 days (4.20); under the workspace's key with
 // the rest, so a write recolours it
-export function useDailyCashflow(workspaceId: string, window: DateWindow) {
-  return useCashflow(workspaceId, { granularity: 'DAY', from: window.from, to: window.to })
+export function useDailyCashflow(workspaceId: string, window: DateWindow, targetCurrency: string) {
+  return useCashflow(workspaceId, { granularity: 'DAY', from: window.from, to: window.to, targetCurrency })
 }
 
 // The years the heatmap can show: one yearly cashflow over the whole history

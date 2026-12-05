@@ -382,6 +382,8 @@ heatmap:
   transactions_one: '{{count}} transaction'
   transactions_other: '{{count}} transactions'
   scope: '{{from}} – {{to}} · {{currency}} accounts'
+  scopeConverted: '{{from}} – {{to}} · <rates>Converted to {{currency}}</rates>'
+  countedAll: Transactions are counted in every currency.
   mode: Show
   modes:
     SPENDING: Spending

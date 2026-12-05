@@ -107,14 +107,21 @@ export interface SpendingFacts {
   biggestDay?: CashflowPoint
 }
 
-// Counted and compared over the period's days, never summed (4.20): Core's buckets arrive one a day, in order
+// Counted and compared over the period's days, never summed (4.20): Core's buckets arrive one a day, in order.
+// Converted, a day missing had nothing converted and a partial day may hide spending in a currency left out:
+// neither is known to be free of spending, so neither counts as one and each ends a streak.
 export function spendingFacts(days: CashflowPoint[]): SpendingFacts {
   let noSpendDays = 0
   let streak = 0
   let longestNoSpendStreak = 0
   let biggestDay: CashflowPoint | undefined
+  let previous: string | undefined
   for (const day of days) {
-    if (day.expense === 0) {
+    if (previous !== undefined && day.start !== addDays(previous, 1)) streak = 0
+    previous = day.start
+    if (day.expense === 0 && day.partial) {
+      streak = 0
+    } else if (day.expense === 0) {
       noSpendDays++
       streak++
       longestNoSpendStreak = Math.max(longestNoSpendStreak, streak)

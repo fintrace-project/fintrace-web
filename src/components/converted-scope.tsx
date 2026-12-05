@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Popover,
@@ -19,10 +20,13 @@ export function ConvertedScope({
   figures,
   currency,
   className,
+  children,
 }: {
   figures: CurrencyAmounts[]
   currency: string
   className?: string
+  // The trigger's words when a whole sentence places it, through <Trans>
+  children?: ReactNode
 }) {
   const { t } = useTranslation()
   const others = convertedOthers(figures, currency)
@@ -40,7 +44,7 @@ export function ConvertedScope({
           className,
         )}
       >
-        {t('totals.convertedTo', { currency })}
+        {children ?? t('totals.convertedTo', { currency })}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64">
         <PopoverHeader>

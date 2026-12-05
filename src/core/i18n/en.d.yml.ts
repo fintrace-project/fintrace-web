@@ -401,6 +401,8 @@ declare const messages: {
     readonly transactions_one: "{{count}} transaction"
     readonly transactions_other: "{{count}} transactions"
     readonly scope: "{{from}} – {{to}} · {{currency}} accounts"
+    readonly scopeConverted: "{{from}} – {{to}} · <rates>Converted to {{currency}}</rates>"
+    readonly countedAll: "Transactions are counted in every currency."
     readonly mode: "Show"
     readonly modes: {
       readonly SPENDING: "Spending"

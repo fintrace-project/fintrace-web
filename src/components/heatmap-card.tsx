@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { HeatmapGrid } from '@/components/heatmap-grid'
 import { LoadError } from '@/components/load-error'
-import type { Cashflow } from '@/core/api'
+import { ChartCoverageNote } from '@/components/coverage-note'
+import type { Cashflow, CurrencyAmounts } from '@/core/api'
+import { amountIn } from '@/core/category-breakdown'
 import type { CashflowPoint } from '@/core/charts/cashflow-chart'
-import { cashflowOf } from '@/core/charts/windows'
+import { cashflowFigures, cashflowOf, convertedCashflowOf, coverageOf } from '@/core/charts/windows'
+import { ConvertedScope } from '@/components/converted-scope'
+import { convertedOthers } from '@/core/currencies'
 import { isoDate } from '@/core/dates'
 import { formatMoney, formatPercent, formatShortDate, formatShortDay, splitMoney } from '@/core/format'
 import {
@@ -24,8 +28,13 @@ const SHADES = [0.3, 0.5, 0.75, 1]
 
 const money = (amount: number, currency: string) => formatMoney(amount, currency).replace('-', '−')
 
+// A period's figure as the card shows it: converted, or with nothing converted the display currency's own
+const figureOf = (amounts: CurrencyAmounts | undefined, currency: string, fallback: boolean) =>
+  amounts && (fallback ? amountIn(amounts, currency) : amounts.converted?.total)
+
 // The overview's year of days, GitHub-style (4.20): every figure Core's — the daily buckets and the period's
-// totals — and the chips only counted and compared over them. In the display currency, its accounts alone.
+// totals — and the chips only counted and compared over them. Every currency converted into the display one
+// (4.13c); with nothing converted, the display currency's accounts alone.
 export function HeatmapCard({ workspaceId, currency }: { workspaceId: string; currency: string }) {
   const { t } = useTranslation()
   const [today] = useState(() => isoDate(new Date()))
@@ -34,9 +43,17 @@ export function HeatmapCard({ workspaceId, currency }: { workspaceId: string; cu
   const [picked, setPicked] = useState<string>()
 
   const window = useMemo(() => heatmapWindow(period, today), [period, today])
-  const daily = useDailyCashflow(workspaceId, window)
+  const daily = useDailyCashflow(workspaceId, window, currency)
   const { years } = useCashflowYears(workspaceId)
-  const days = useMemo(() => (daily.data ? cashflowOf(daily.data, currency) : []), [daily.data, currency])
+  const figures = useMemo(() => (daily.data ? cashflowFigures(daily.data) : []), [daily.data])
+  const coverage = coverageOf(figures)
+  const fallback = coverage === 'none'
+  const converted = convertedOthers(figures, currency).length > 0
+  // A day with nothing converted has no figure, so its cell stays empty and the facts pass it by
+  const days = useMemo(
+    () => (!daily.data ? [] : fallback ? cashflowOf(daily.data, currency) : convertedCashflowOf(daily.data)),
+    [daily.data, fallback, currency],
+  )
   const layout = useMemo(
     () => heatmapLayout(period, window, days, mode, today),
     [period, window, days, mode, today],
@@ -56,13 +73,23 @@ export function HeatmapCard({ workspaceId, currency }: { workspaceId: string; cu
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           {/* The scope sits right under the figure it qualifies, not under the toggle's taller row */}
           <div className="flex flex-col gap-1">
-            <Headline cashflow={daily.data} mode={mode} currency={currency} />
+            <Headline cashflow={daily.data} mode={mode} currency={currency} fallback={fallback} />
+            {/* With other currencies converted, the dates and the line that opens on their rates; else the
+                display currency's accounts alone */}
             <p className="text-xs text-muted-foreground">
-              {t('heatmap.scope', {
-                from: formatShortDate(window.from),
-                to: formatShortDate(window.to),
-                currency,
-              })}
+              {converted ? (
+                <Trans
+                  i18nKey="heatmap.scopeConverted"
+                  values={{ from: formatShortDate(window.from), to: formatShortDate(window.to), currency }}
+                  components={{ rates: <ConvertedScope figures={figures} currency={currency} /> }}
+                />
+              ) : (
+                t('heatmap.scope', {
+                  from: formatShortDate(window.from),
+                  to: formatShortDate(window.to),
+                  currency,
+                })
+              )}
             </p>
           </div>
           <ModePicker mode={mode} onPick={setMode} />
@@ -84,7 +111,7 @@ export function HeatmapCard({ workspaceId, currency }: { workspaceId: string; cu
           <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
         ) : (
           <>
-            <Facts cashflow={daily.data} facts={facts} currency={currency} />
+            <Facts cashflow={daily.data} facts={facts} currency={currency} fallback={fallback} />
             <HeatmapGrid
               layout={layout}
               mode={mode}
@@ -95,6 +122,11 @@ export function HeatmapCard({ workspaceId, currency }: { workspaceId: string; cu
             />
             <Legend mode={mode} />
             <SelectedDay workspaceId={workspaceId} date={selected} day={day} currency={currency} />
+            <ChartCoverageNote figures={figures} fallback={currency} />
+            {/* The count is of operations, not money, so it takes in a currency the figures leave out */}
+            {coverage === 'partial' && (
+              <p className="-mt-3 text-xs text-muted-foreground">{t('heatmap.countedAll')}</p>
+            )}
           </>
         )}
       </div>
@@ -113,16 +145,20 @@ function Headline({
   cashflow,
   mode,
   currency,
+  fallback,
 }: {
   cashflow?: Cashflow
   mode: HeatmapMode
   currency: string
+  fallback: boolean
 }) {
   const { t } = useTranslation()
   const totals = cashflow?.totals
-  const of = (amounts?: { byCurrency: { currency: string; total: number }[] }) =>
-    amounts?.byCurrency.find((amount) => amount.currency === currency)?.total
-  const count = totals?.count.find((each) => each.currency === currency)?.count
+  const of = (amounts?: CurrencyAmounts) => figureOf(amounts, currency, fallback)
+  // Operations counted, not money summed: every currency's, unless the card shows one currency's own
+  const count = fallback
+    ? totals?.count.find((each) => each.currency === currency)?.count
+    : totals?.count.reduce((sum, each) => sum + each.count, 0)
   const amount = of(mode === 'NET' ? totals?.net : totals?.expense)
 
   if (mode === 'TRANSACTIONS') {
@@ -136,10 +172,17 @@ function Headline({
   const { whole, fraction } = splitMoney(amount, currency)
   const income = of(totals?.income)
   const expense = of(totals?.expense)
-  // Core's share of the period's income spent or kept; a currency with no income has neither (3.6b)
-  const ratio = (mode === 'NET' ? totals?.netRatio : totals?.expenseRatio)?.find(
-    (each) => each.currency === currency,
-  )?.ratio
+  // Core's share of the period's income spent or kept, per currency and never converted: shown only when the
+  // figures are the display currency's alone. A currency with no income has neither (3.6b).
+  const ownFigures =
+    fallback ||
+    [totals?.income, totals?.expense].every((figure) =>
+      figure?.byCurrency.every((each) => each.currency === currency),
+    )
+  const ratio = ownFigures
+    ? (mode === 'NET' ? totals?.netRatio : totals?.expenseRatio)?.find((each) => each.currency === currency)
+        ?.ratio
+    : undefined
   const share =
     ratio === undefined
       ? undefined
@@ -247,15 +290,17 @@ function Facts({
   cashflow,
   facts,
   currency,
+  fallback,
 }: {
   cashflow: Cashflow
   facts: SpendingFacts
   currency: string
+  fallback: boolean
 }) {
   const { t } = useTranslation()
-  const perDay = cashflow.totals.perDay.expense.byCurrency.find((amount) => amount.currency === currency)
+  const perDay = figureOf(cashflow.totals.perDay.expense, currency, fallback)
   const chips: [string, string][] = [
-    [t('heatmap.avgPerDay'), perDay ? money(perDay.total, currency) : '—'],
+    [t('heatmap.avgPerDay'), perDay === undefined ? '—' : money(perDay, currency)],
     [t('heatmap.noSpendDays'), t('heatmap.days', { count: facts.noSpendDays })],
     [t('heatmap.longestStreak'), t('heatmap.days', { count: facts.longestNoSpendStreak })],
     [
