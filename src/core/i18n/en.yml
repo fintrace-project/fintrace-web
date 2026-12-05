@@ -102,7 +102,6 @@ totals:
   converted: '≈ {{amount}}'
   rate: '1 {{symbol}} = {{rate}}'
   share: '{{share}} of the total'
-  monthChange: '{{change}} this month'
 
 archive:
   archive: Archive

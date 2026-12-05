@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 
 // Everything held, converted by Core into the display currency (4.13b), and each currency's own total with its
 // share and its converted amount. A row picks the display currency, which the overview holds so the panels below
-// follow it. The month's change waits for Core to serve it (3.15).
+// follow it.
 export function BalanceWidget({
   workspace,
   display,
@@ -40,10 +40,7 @@ export function BalanceWidget({
       aria-label={t('totals.balance')}
       className={cn('flex flex-col gap-2.5 rounded-2xl border bg-card px-4 py-3', className)}
     >
-      <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
-        <h2 className="text-caption">{t('totals.balance')}</h2>
-        <span>{t('totals.monthChange', { change: '—' })}</span>
-      </div>
+      <h2 className="text-caption text-muted-foreground">{t('totals.balance')}</h2>
 
       <Headline
         total={
@@ -161,14 +158,28 @@ function CurrencyRow({
       >
         {currencySymbol(currency)}
       </span>
-      <span className="relative flex min-w-0 flex-1 flex-col">
-        <span className="flex items-center gap-1.5">
-          <span className="text-sm font-bold">{currency}</span>
-          {foreign && rate !== undefined && (
-            <span className="rounded-full border bg-card px-1.5 text-[11px] font-semibold whitespace-nowrap text-muted-foreground tabular-nums">
-              {t('totals.rate', { symbol: currencySymbol(foreign.target), rate })}
-            </span>
-          )}
+      {/* Both sides grow alike, so the share sits midway between them and never over either */}
+      <span className="relative flex min-w-0 flex-1 basis-0 flex-col">
+        <span className="text-sm font-bold">{currency}</span>
+        {foreign && rate !== undefined && (
+          <span className="text-xs whitespace-nowrap text-muted-foreground">
+            {t('totals.rate', { symbol: currencySymbol(foreign.target), rate })}
+          </span>
+        )}
+      </span>
+      {/* The bar's figure for the eye; the sentence below says it to a screen reader */}
+      {ratio != null && (
+        <span
+          aria-hidden
+          className="relative text-xs font-semibold whitespace-nowrap text-muted-foreground tabular-nums"
+        >
+          {formatPercent(ratio).replace('-', '−')}
+        </span>
+      )}
+      <span className="relative flex min-w-0 flex-1 basis-0 flex-col items-end">
+        <span className="text-row font-extrabold whitespace-nowrap">
+          {whole}
+          <span className="text-caption font-bold text-muted-foreground">{fraction}</span>
         </span>
         {foreign && (
           <span className="text-xs whitespace-nowrap text-muted-foreground">
@@ -177,10 +188,6 @@ function CurrencyRow({
             })}
           </span>
         )}
-      </span>
-      <span className="relative text-row font-extrabold whitespace-nowrap">
-        {whole}
-        <span className="text-caption font-bold text-muted-foreground">{fraction}</span>
       </span>
       {ratio != null && (
         <span className="sr-only">

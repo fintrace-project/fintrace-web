@@ -100,7 +100,6 @@ declare const messages: {
     readonly converted: "≈ {{amount}}"
     readonly rate: "1 {{symbol}} = {{rate}}"
     readonly share: "{{share}} of the total"
-    readonly monthChange: "{{change}} this month"
   }
   readonly archive: {
     readonly archive: "Archive"
