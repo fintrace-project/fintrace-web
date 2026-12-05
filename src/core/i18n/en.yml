@@ -97,6 +97,8 @@ totals:
   ratesAsOf: 'Rates as of {{date}}'
   notIncluded: '{{currencies}} not included: no rate'
   conversionUnavailable: 'Conversion unavailable · {{currency}} accounts only'
+  convertedTo: 'Converted to {{currency}}'
+  convertedDetails: Each day converts at its own rate; a total's rate is their average.
   converted: '≈ {{amount}}'
   rate: '1 {{symbol}} = {{rate}}'
   share: '{{share}} of the total'

@@ -95,6 +95,8 @@ declare const messages: {
     readonly ratesAsOf: "Rates as of {{date}}"
     readonly notIncluded: "{{currencies}} not included: no rate"
     readonly conversionUnavailable: "Conversion unavailable · {{currency}} accounts only"
+    readonly convertedTo: "Converted to {{currency}}"
+    readonly convertedDetails: "Each day converts at its own rate; a total's rate is their average."
     readonly converted: "≈ {{amount}}"
     readonly rate: "1 {{symbol}} = {{rate}}"
     readonly share: "{{share}} of the total"

@@ -100,6 +100,7 @@ function WhereMoneyWent({ workspaceId, currency }: { workspaceId: string; curren
         limit={5}
         // All time is Core's own: without a `from` it starts at the first operation
         window={preset === 'ALL' ? undefined : window}
+        note
       />
       <PresetPicker history={span} window={window} onPick={(_, picked) => setPreset(picked)} small />
     </Panel>

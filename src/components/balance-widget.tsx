@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { LoadError } from '@/components/load-error'
 import type { ConvertedAmount, CurrencyAmount, Workspace } from '@/core/api'
-import { byShare } from '@/core/currencies'
+import { CoverageNote } from '@/components/coverage-note'
+import { byShare, nothingConverted, uncoveredIn } from '@/core/currencies'
 import {
   currencySymbol,
   formatMoney,
@@ -51,7 +52,14 @@ export function BalanceWidget({
             : rows?.find((row) => row.currency === display)
         }
       />
-      {rows && <Coverage held={rows.map((row) => row.currency)} converted={converted} display={display} />}
+      {totals.data && (
+        <CoverageNote
+          missing={uncoveredIn(totals.data)}
+          unavailable={nothingConverted(totals.data)}
+          currency={display}
+          className="-mt-2"
+        />
+      )}
 
       {totals.error ? (
         <LoadError
@@ -85,34 +93,6 @@ export function BalanceWidget({
         </footer>
       )}
     </section>
-  )
-}
-
-// A converted figure never implies full coverage (§11.4): a held currency Core could not convert is named, and with
-// nothing converted the headline is the display currency's own accounts
-function Coverage({
-  held,
-  converted,
-  display,
-}: {
-  held: string[]
-  converted: ConvertedAmount | undefined
-  display: string
-}) {
-  const { t } = useTranslation()
-  if (!converted) {
-    return (
-      <p className="-mt-2 text-xs text-muted-foreground">
-        {t('totals.conversionUnavailable', { currency: display })}
-      </p>
-    )
-  }
-  const missing = held.filter((currency) => !converted.coveredCurrencies.includes(currency))
-  if (missing.length === 0) return null
-  return (
-    <p className="-mt-2 text-xs font-semibold text-warning">
-      {t('totals.notIncluded', { currencies: missing.join(' · ') })}
-    </p>
   )
 }
 

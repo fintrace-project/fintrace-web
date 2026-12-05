@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { api, dataOf } from '@/core/api'
 import { yearOfMonths, type DateWindow } from '@/core/charts/windows'
@@ -11,29 +11,45 @@ export type CashflowRequest = BalanceSeriesRequest
 
 // Income, expense, net and the operations per currency in each bucket, and the period's totals, all Core's.
 // Under the workspace's key, so every write refreshes it.
-export function useCashflow(workspaceId: string, { granularity, from, to, accountId }: CashflowRequest) {
+export function useCashflow(
+  workspaceId: string,
+  { granularity, from, to, accountId, targetCurrency }: CashflowRequest,
+) {
   return useQuery({
-    queryKey: ['workspaces', workspaceId, 'cashflow', granularity, from, to, accountId],
+    queryKey: ['workspaces', workspaceId, 'cashflow', granularity, from, to, accountId, targetCurrency],
     queryFn: async ({ signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/statistics/cashflow', {
           params: {
             path: { workspaceId },
-            query: { granularity, from, to, accountIds: accountId ? [accountId] : undefined },
+            query: {
+              granularity,
+              from,
+              to,
+              accountIds: accountId ? [accountId] : undefined,
+              targetCurrency,
+            },
           },
           signal,
         }),
       ),
-    placeholderData: keepPreviousData,
+    // The previous answer stays on screen while the next loads, but not across targets: its converted figures would
+    // show under the new currency's symbol
+    placeholderData: (previous, query) => (query?.queryKey.at(-1) === targetCurrency ? previous : undefined),
   })
 }
 
 // The overview's year by month, read by its expenses panel and by its month card: one request, the card taking
-// the last bucket
-export function useYearOfMonths(workspaceId: string) {
+// the last bucket. Both pass the same target, or the two would be two requests.
+export function useYearOfMonths(workspaceId: string, targetCurrency: string) {
   const [today] = useState(() => isoDate(new Date()))
   const window = useMemo(() => yearOfMonths(today), [today])
-  const cashflow = useCashflow(workspaceId, { granularity: 'MONTH', from: window.from, to: today })
+  const cashflow = useCashflow(workspaceId, {
+    granularity: 'MONTH',
+    from: window.from,
+    to: today,
+    targetCurrency,
+  })
   return { cashflow, window }
 }
 

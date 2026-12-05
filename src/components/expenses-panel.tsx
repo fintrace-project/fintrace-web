@@ -19,7 +19,7 @@ export function ExpensesPanel({
   className?: string
 }) {
   const { t } = useTranslation()
-  const { cashflow, window } = useYearOfMonths(workspaceId)
+  const { cashflow, window } = useYearOfMonths(workspaceId, currency)
   const points = useMemo(
     () => (cashflow.data ? cashflowOf(cashflow.data, currency) : []),
     [cashflow.data, currency],
