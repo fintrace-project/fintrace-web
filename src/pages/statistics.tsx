@@ -81,15 +81,15 @@ export function StatisticsPage() {
             })
           }
         />
+        {/* The currency every figure is converted into; each panel says what was converted */}
         {held.length > 1 && (
           <Chips
-            label={t('statistics.currency')}
+            label={t('statistics.shownIn')}
             options={held.map((code) => ({ value: code, label: code }))}
             value={currency}
             onPick={(value) => update({ currency: value })}
           />
         )}
-        <p className="text-sm text-muted-foreground sm:ml-auto">{t('statistics.scope', { currency })}</p>
       </div>
 
       <div className="grid items-start gap-4 md:grid-cols-2">

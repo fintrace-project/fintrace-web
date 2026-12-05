@@ -349,7 +349,7 @@ declare const messages: {
     readonly thisYear: "This year"
     readonly allTime: "All time"
     readonly currency: "Currency"
-    readonly scope: "{{currency}} accounts only"
+    readonly shownIn: "Shown in"
     readonly path: "Category path"
     readonly allExpenses: "All expenses"
     readonly allIncome: "All income"

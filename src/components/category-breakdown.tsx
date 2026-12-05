@@ -2,11 +2,14 @@ import { ChevronRight } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CategoryBar, CategoryRow } from '@/components/category-bar'
+import { ConvertedScope } from '@/components/converted-scope'
+import { CoverageNote } from '@/components/coverage-note'
 import { DonutChartView } from '@/components/donut-chart'
 import { EntityIcon } from '@/components/entity-icon'
 import type { CategoryKind } from '@/core/api'
-import { breakdownLevel } from '@/core/category-breakdown'
+import { breakdownLevel, levelRow } from '@/core/category-breakdown'
 import { lineage } from '@/core/categories'
+import { nothingConverted, uncoveredIn } from '@/core/currencies'
 import type { DateWindow } from '@/core/charts/windows'
 import { formatMoney } from '@/core/format'
 import { useCategories } from '@/hooks/use-categories'
@@ -14,7 +17,8 @@ import { useCategoryTotals } from '@/hooks/use-category-totals'
 import { accentColour } from '@/lib/accent'
 import { cn } from '@/lib/utils'
 
-// One level of a branch's breakdown over a period, in one currency: its total, the bar and a row per category.
+// One level of a branch's breakdown over a period, every currency converted into one (4.13c): its total, the bar
+// and a row per category, and under them what was converted and what was left out.
 // With onOpen a category with subcategories opens one level down and a breadcrumb leads back; without it the
 // breakdown stays at the top level.
 export function CategoryBreakdown({
@@ -36,10 +40,15 @@ export function CategoryBreakdown({
   const totals = useCategoryTotals(workspaceId, kind, currency, window).data
   const categories = useCategories(workspaceId).data
   const income = kind === 'INCOME'
+  // Nothing converted on the branch's root means nothing converted anywhere in it: the currency's own accounts then
+  const root = totals && levelRow(totals.rows)
+  const fallback = !!root && nothingConverted(root.total)
   const level = useMemo(
-    () => totals && categories && breakdownLevel(totals.rows, categories, currency, categoryId),
-    [totals, categories, currency, categoryId],
+    () => totals && categories && breakdownLevel(totals.rows, categories, currency, categoryId, fallback),
+    [totals, categories, currency, categoryId, fallback],
   )
+  // What the level shown holds, for the lines under it; a level with nothing has none
+  const shown = totals && levelRow(totals.rows, categoryId)
   // Memoised with the level, so the donut is redrawn only when its figures change
   const slices = useMemo(
     () =>
@@ -134,6 +143,12 @@ export function CategoryBreakdown({
         <p className="text-sm text-muted-foreground">
           {t(income ? 'statistics.noIncome' : 'statistics.noExpenses')}
         </p>
+      )}
+      {shown && (
+        <div className="flex flex-col gap-1">
+          <ConvertedScope figures={[shown.total]} currency={currency} />
+          <CoverageNote missing={uncoveredIn(shown.total)} unavailable={fallback} currency={currency} />
+        </div>
       )}
     </div>
   )
