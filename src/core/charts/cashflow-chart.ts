@@ -12,7 +12,7 @@ export interface CashflowPoint {
   expense: number
   net: number
   count: number
-  // A converted bucket leaving a held currency out, drawn faded
+  // A converted bucket leaving one of its currencies out, drawn faded
   partial?: boolean
 }
 
@@ -90,7 +90,10 @@ export class ExpenseChart extends TimeChart<CashflowPoint> {
           type: 'bar',
           barMaxWidth: 20,
           name: t('charts.cashflow.expense'),
-          data: points.map((point) => [middle(point), point.expense]),
+          data: points.map((point) => ({
+            value: [middle(point), point.expense],
+            ...(point.partial && PARTIAL),
+          })),
           itemStyle: { color: colours.negative, borderRadius: [3, 3, 0, 0] },
         },
       ],

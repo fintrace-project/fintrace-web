@@ -1,8 +1,8 @@
 import { formatMoney } from '@/core/format'
 import { TimeChart, ts, type ChartBody } from './time-chart'
 
-// A point is a bucket's end and the balance Core computed for it; partial when a converted balance leaves a held
-// currency out
+// A point is a bucket's end and the balance Core computed for it; partial when a converted balance leaves one of
+// its currencies out
 export type BalancePoint = [date: string, value: number, partial?: boolean]
 
 // One currency's balance, or every currency's converted, as a step line; a partial point drawn as a hollow mark

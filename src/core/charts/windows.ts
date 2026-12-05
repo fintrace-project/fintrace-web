@@ -1,4 +1,5 @@
-import type { BalanceSeries, Cashflow, ConvertedAmount, Granularity } from '@/core/api'
+import type { BalanceSeries, Cashflow, CurrencyAmounts, Granularity } from '@/core/api'
+import { nothingConverted, uncoveredIn } from '@/core/currencies'
 import { addDays, isoDate, localDate } from '@/core/dates'
 import type { BalancePoint } from './balance-chart'
 import type { CashflowPoint } from './cashflow-chart'
@@ -77,24 +78,22 @@ export function cashflowOf(cashflow: Cashflow, currency: string): CashflowPoint[
   })
 }
 
-// A converted figure leaves out a held currency when Core could not convert it (§11.4)
-const partial = (amount: ConvertedAmount, held: string[]) =>
-  held.some((currency) => !amount.coveredCurrencies.includes(currency))
+const partial = (...figures: CurrencyAmounts[]) => uncoveredIn(...figures).length > 0
 
 // Every currency's line in one: each bucket's converted total, at the same dates as lineOf, marked partial where
-// a held currency is left out. A bucket with nothing converted has no point rather than a zero.
-export function convertedLineOf(series: BalanceSeries, held: string[], today: string): BalancePoint[] {
+// it leaves a currency out. A bucket with nothing converted has no point rather than a zero.
+export function convertedLineOf(series: BalanceSeries, today: string): BalancePoint[] {
   return series.buckets.flatMap(({ start, balance }) => {
     const converted = balance.converted
     if (!converted) return []
     const end = bucketEnd(start, series.granularity)
-    return [[end < today ? end : today, converted.total, partial(converted, held)] as BalancePoint]
+    return [[end < today ? end : today, converted.total, partial(balance)] as BalancePoint]
   })
 }
 
 // Every currency's bars in one: each bucket's converted income, expense and net, partial where any of them leaves
-// a held currency out, and no bar where any is unconverted. The count sums operations, not money.
-export function convertedCashflowOf(cashflow: Cashflow, held: string[]): CashflowPoint[] {
+// a currency out, and no bar where any is unconverted. The count sums operations, not money.
+export function convertedCashflowOf(cashflow: Cashflow): CashflowPoint[] {
   return cashflow.buckets.flatMap(({ start, income, expense, net, count }) => {
     const [i, e, n] = [income.converted, expense.converted, net.converted]
     if (!i || !e || !n) return []
@@ -106,27 +105,24 @@ export function convertedCashflowOf(cashflow: Cashflow, held: string[]): Cashflo
         expense: e.total,
         net: n.total,
         count: count.reduce((sum, c) => sum + c.count, 0),
-        partial: [i, e, n].some((figure) => partial(figure, held)),
+        partial: partial(income, expense, net),
       },
     ]
   })
 }
 
-// How much of a period's converted figures cover every held currency: all of them, some, or none at all
-export function coverageOf(
-  amounts: (ConvertedAmount | null | undefined)[],
-  held: string[],
-): 'full' | 'partial' | 'none' {
-  if (amounts.length === 0 || amounts.every((amount) => !amount)) return 'none'
-  return amounts.some((amount) => !amount || partial(amount, held)) ? 'partial' : 'full'
+// How much of a period's figures Core converted: every currency in each, some, or nothing at all. An empty period
+// leaves nothing out.
+export function coverageOf(figures: CurrencyAmounts[]): 'full' | 'partial' | 'none' {
+  // Nothing converted anywhere, and money left out for it: an empty figure's `converted` is null too
+  if (figures.some(nothingConverted) && figures.every((figure) => !figure.converted)) return 'none'
+  return partial(...figures) ? 'partial' : 'full'
 }
 
-// The held currencies some converted figure leaves out, for the note saying what a partial period lacks
-export function missingFrom(amounts: (ConvertedAmount | null | undefined)[], held: string[]): string[] {
-  return held.filter((currency) =>
-    amounts.some((amount) => amount && !amount.coveredCurrencies.includes(currency)),
-  )
-}
+// A balance series' figures and a cashflow's, for coverageOf and the note under their chart
+export const seriesFigures = (series: BalanceSeries) => series.buckets.map((bucket) => bucket.balance)
+export const cashflowFigures = (cashflow: Cashflow) =>
+  cashflow.buckets.flatMap((bucket) => [bucket.income, bucket.expense, bucket.net])
 
 // This month up to today, the span of the year of months' last bucket as the overview reads it
 export const monthSoFar = (today: string): DateWindow => ({ from: today.slice(0, 8) + '01', to: today })

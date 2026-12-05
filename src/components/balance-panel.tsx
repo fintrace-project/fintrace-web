@@ -2,17 +2,28 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { BalanceChartView } from '@/components/balance-chart'
+import { ConvertedScope } from '@/components/converted-scope'
+import { ChartCoverageNote } from '@/components/coverage-note'
 import { Panel, Pending } from '@/components/panel'
 import { LoadError } from '@/components/load-error'
 import { PresetPicker } from '@/components/preset-picker'
-import { granularityFor, lineOf, presetWindow, type Preset } from '@/core/charts/windows'
+import { amountIn } from '@/core/category-breakdown'
+import {
+  convertedLineOf,
+  coverageOf,
+  granularityFor,
+  lineOf,
+  presetWindow,
+  seriesFigures,
+  type Preset,
+} from '@/core/charts/windows'
 import { addDays, isoDate } from '@/core/dates'
 import { formatShortDate, splitMoney } from '@/core/format'
 import { useCurrencyTotals } from '@/hooks/use-accounts'
 import { useBalanceSeries } from '@/hooks/use-balance-series'
 
-// The overview's glance at the balance in the display currency the balance widget picks: today's figure, a
-// span to look back over, the line across it. The Charts page picks any calendar period.
+// The overview's glance at the balance, every currency converted into the display one the balance widget picks
+// (4.13c): today's figure, a span to look back over, the line across it. The Charts page picks any calendar period.
 export function BalancePanel({ workspaceId, currency }: { workspaceId: string; currency: string }) {
   const { t } = useTranslation()
   const [today] = useState(() => isoDate(new Date()))
@@ -29,14 +40,32 @@ export function BalancePanel({ workspaceId, currency }: { workspaceId: string; c
     granularity: granularityFor(window),
     from: window.from,
     to: window.to,
+    targetCurrency: currency,
   })
+  // With nothing converted the line falls back to the display currency's own accounts, as the headline does
+  const fallback = !!series.data && coverageOf(seriesFigures(series.data)) === 'none'
   const points = useMemo(
-    () => (series.data ? lineOf(series.data, currency, today) : []),
-    [series.data, currency, today],
+    () =>
+      !series.data
+        ? []
+        : fallback
+          ? lineOf(series.data, currency, today)
+          : convertedLineOf(series.data, today),
+    [series.data, fallback, currency, today],
   )
 
-  const total = useCurrencyTotals(workspaceId).data?.byCurrency.find((amount) => amount.currency === currency)
-  const figure = total && splitMoney(total.total, currency)
+  // The balance widget's own request, so the two headlines are one figure. The widget keeps the last target's
+  // answer while a new one loads; converted into another currency, it is not this one's figure.
+  const totals = useCurrencyTotals(workspaceId, currency).data
+  const converted = totals?.converted
+  const total = !totals
+    ? undefined
+    : converted
+      ? converted.currency === currency
+        ? converted.total
+        : undefined
+      : amountIn(totals, currency)
+  const figure = total === undefined ? undefined : splitMoney(total, currency)
 
   return (
     <Panel
@@ -84,6 +113,12 @@ export function BalancePanel({ workspaceId, currency }: { workspaceId: string; c
         <Pending>{t('charts.empty')}</Pending>
       ) : (
         <BalanceChartView currency={currency} points={points} compact className="h-36" />
+      )}
+      {series.data && (
+        <div className="flex flex-col gap-1">
+          <ConvertedScope figures={seriesFigures(series.data)} currency={currency} />
+          <ChartCoverageNote figures={seriesFigures(series.data)} fallback={currency} />
+        </div>
       )}
 
       <PresetPicker history={span} window={window} onPick={(_, picked) => setPreset(picked)} small />

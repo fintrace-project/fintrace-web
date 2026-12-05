@@ -2,12 +2,14 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { ExpenseChartView } from '@/components/balance-chart'
+import { ConvertedScope } from '@/components/converted-scope'
+import { ChartCoverageNote } from '@/components/coverage-note'
 import { LoadError } from '@/components/load-error'
 import { Panel, Pending } from '@/components/panel'
-import { cashflowOf } from '@/core/charts/windows'
+import { cashflowFigures, cashflowOf, convertedCashflowOf, coverageOf } from '@/core/charts/windows'
 import { useYearOfMonths } from '@/hooks/use-cashflow'
 
-// A year of expenses in the display currency, one bar a month from this month last year. The chart spans to this
+// A year of expenses, every currency converted into the display one, one bar a month from this month last year. The chart spans to this
 // month's end rather than today, so the current month's bar, drawn mid-month, is never cut.
 export function ExpensesPanel({
   workspaceId,
@@ -20,9 +22,16 @@ export function ExpensesPanel({
 }) {
   const { t } = useTranslation()
   const { cashflow, window } = useYearOfMonths(workspaceId, currency)
+  // With nothing converted the bars fall back to the display currency's own accounts, as the month card does
+  const fallback = !!cashflow.data && coverageOf(cashflowFigures(cashflow.data)) === 'none'
   const points = useMemo(
-    () => (cashflow.data ? cashflowOf(cashflow.data, currency) : []),
-    [cashflow.data, currency],
+    () =>
+      !cashflow.data
+        ? []
+        : fallback
+          ? cashflowOf(cashflow.data, currency)
+          : convertedCashflowOf(cashflow.data),
+    [cashflow.data, fallback, currency],
   )
 
   return (
@@ -50,6 +59,12 @@ export function ExpensesPanel({
         <Pending>{t('overview.noExpenses')}</Pending>
       ) : (
         <ExpenseChartView currency={currency} points={points} bounds={window} compact className="h-36" />
+      )}
+      {cashflow.data && (
+        <div className="flex flex-col gap-1">
+          <ConvertedScope figures={cashflowFigures(cashflow.data)} currency={currency} />
+          <ChartCoverageNote figures={cashflowFigures(cashflow.data)} fallback={currency} />
+        </div>
       )}
     </Panel>
   )
