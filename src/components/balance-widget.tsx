@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { isoDate } from '@/core/dates'
 import { LoadError } from '@/components/load-error'
 import type { ConvertedAmount, CurrencyAmount, Workspace } from '@/core/api'
 import { CoverageNote } from '@/components/coverage-note'
@@ -31,6 +33,7 @@ export function BalanceWidget({
 }) {
   const totals = useCurrencyTotals(workspace.id, display)
   const { t } = useTranslation()
+  const [today] = useState(() => isoDate(new Date()))
 
   const rows = totals.data?.byCurrency
   const converted = totals.data?.converted ?? undefined
@@ -40,7 +43,10 @@ export function BalanceWidget({
       aria-label={t('totals.balance')}
       className={cn('flex flex-col gap-2.5 rounded-2xl border bg-card px-4 py-3', className)}
     >
-      <h2 className="text-caption text-muted-foreground">{t('totals.balance')}</h2>
+      <div className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
+        <h2 className="text-caption">{t('totals.balance')}</h2>
+        <span className="text-caption">{formatShortDate(today)}</span>
+      </div>
 
       <Headline
         total={

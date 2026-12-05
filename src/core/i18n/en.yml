@@ -83,11 +83,10 @@ currency:
 totals:
   label: Totals
   balance: Total balance
-  income: Income this month
-  expenses: Expenses this month
+  income: Income
+  expenses: Expenses
   month: This month
-  incomeIn: Income · {{month}}
-  expensesIn: Expenses · {{month}}
+  monthOfYear: '{{month}}, {{year}}'
   incomeByCategory: Income by category
   expensesByCategory: Expenses by category
   other: Other
