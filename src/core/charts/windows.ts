@@ -1,5 +1,6 @@
-import type { BalanceSeries, Cashflow, Granularity } from '@/core/api'
+import type { BalanceSeries, Cashflow, ConvertedAmount, Granularity } from '@/core/api'
 import { addDays, isoDate, localDate } from '@/core/dates'
+import type { BalancePoint } from './balance-chart'
 import type { CashflowPoint } from './cashflow-chart'
 
 // A span of whole days, both ends included, as `YYYY-MM-DD`
@@ -74,6 +75,57 @@ export function cashflowOf(cashflow: Cashflow, currency: string): CashflowPoint[
       },
     ]
   })
+}
+
+// A converted figure leaves out a held currency when Core could not convert it (§11.4)
+const partial = (amount: ConvertedAmount, held: string[]) =>
+  held.some((currency) => !amount.coveredCurrencies.includes(currency))
+
+// Every currency's line in one: each bucket's converted total, at the same dates as lineOf, marked partial where
+// a held currency is left out. A bucket with nothing converted has no point rather than a zero.
+export function convertedLineOf(series: BalanceSeries, held: string[], today: string): BalancePoint[] {
+  return series.buckets.flatMap(({ start, balance }) => {
+    const converted = balance.converted
+    if (!converted) return []
+    const end = bucketEnd(start, series.granularity)
+    return [[end < today ? end : today, converted.total, partial(converted, held)] as BalancePoint]
+  })
+}
+
+// Every currency's bars in one: each bucket's converted income, expense and net, partial where any of them leaves
+// a held currency out, and no bar where any is unconverted. The count sums operations, not money.
+export function convertedCashflowOf(cashflow: Cashflow, held: string[]): CashflowPoint[] {
+  return cashflow.buckets.flatMap(({ start, income, expense, net, count }) => {
+    const [i, e, n] = [income.converted, expense.converted, net.converted]
+    if (!i || !e || !n) return []
+    return [
+      {
+        start,
+        last: bucketEnd(start, cashflow.granularity),
+        income: i.total,
+        expense: e.total,
+        net: n.total,
+        count: count.reduce((sum, c) => sum + c.count, 0),
+        partial: [i, e, n].some((figure) => partial(figure, held)),
+      },
+    ]
+  })
+}
+
+// How much of a period's converted figures cover every held currency: all of them, some, or none at all
+export function coverageOf(
+  amounts: (ConvertedAmount | null | undefined)[],
+  held: string[],
+): 'full' | 'partial' | 'none' {
+  if (amounts.length === 0 || amounts.every((amount) => !amount)) return 'none'
+  return amounts.some((amount) => !amount || partial(amount, held)) ? 'partial' : 'full'
+}
+
+// The held currencies some converted figure leaves out, for the note saying what a partial period lacks
+export function missingFrom(amounts: (ConvertedAmount | null | undefined)[], held: string[]): string[] {
+  return held.filter((currency) =>
+    amounts.some((amount) => amount && !amount.coveredCurrencies.includes(currency)),
+  )
 }
 
 // This month up to today, the span of the year of months' last bucket as the overview reads it

@@ -54,6 +54,9 @@ export function displayCurrency(
   return held.includes(workspaceCurrency) ? workspaceCurrency : (held[0] ?? workspaceCurrency)
 }
 
+// The Charts page's "All currencies": every currency held, converted into the workspace's default (4.13b)
+export const ALL = 'all'
+
 // The balance widget's order: by share of the converted total, largest first, so it does not move with the target;
 // a currency Core could not convert has no share and goes last. Equal shares keep Core's order (a stable sort).
 export function byShare<T extends { currency: string }>(

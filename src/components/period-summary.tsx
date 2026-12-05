@@ -1,32 +1,46 @@
 import { useTranslation } from 'react-i18next'
-import type { Cashflow } from '@/core/api'
+import type { Cashflow, CurrencyAmount, ConvertedAmount } from '@/core/api'
 import { formatMoney, formatPercent } from '@/core/format'
 import { cn } from '@/lib/utils'
 
-// The period's income, expenses, net and the share of income kept, all Core's totals for one currency. Saved is
-// blank where Core gives no ratio: a period with no income kept nothing and spent nothing of it (3.6b).
-export function PeriodSummary({ totals, currency }: { totals: Cashflow['totals']; currency: string }) {
+// The period's income, expenses, net and the share of income kept, all Core's totals for one currency — or, with
+// `converted`, every currency's converted into it. Saved is blank where Core gives no ratio: a period with no income
+// kept nothing and spent nothing of it (3.6b), and Core's ratios are per currency, so never under `converted`.
+export function PeriodSummary({
+  totals,
+  currency,
+  converted = false,
+}: {
+  totals: Cashflow['totals']
+  currency: string
+  converted?: boolean
+}) {
   const { t } = useTranslation()
-  const of = (amounts: { byCurrency: { currency: string; total: number }[] }) =>
-    amounts.byCurrency.find((amount) => amount.currency === currency)?.total ?? 0
+  // A converted figure Core could not produce is blank, never a zero
+  const of = (amounts: { byCurrency: CurrencyAmount[]; converted?: ConvertedAmount | null }) =>
+    converted
+      ? amounts.converted?.total
+      : (amounts.byCurrency.find((amount) => amount.currency === currency)?.total ?? 0)
+  const money = (amount: number | undefined) =>
+    amount === undefined ? '—' : formatMoney(amount, currency).replace('-', '−')
   const net = of(totals.net)
-  const saved = totals.netRatio.find((each) => each.currency === currency)?.ratio
+  const saved = converted ? undefined : totals.netRatio.find((each) => each.currency === currency)?.ratio
 
   const figures = [
     {
       label: t('charts.summary.income'),
-      value: formatMoney(of(totals.income), currency),
+      value: money(of(totals.income)),
       tone: 'text-positive',
     },
     {
       label: t('charts.summary.expenses'),
-      value: formatMoney(of(totals.expense), currency),
+      value: money(of(totals.expense)),
       tone: 'text-negative',
     },
     {
       label: t('charts.summary.net'),
-      value: formatMoney(net, currency).replace('-', '−'),
-      tone: net > 0 ? 'text-positive' : net < 0 ? 'text-negative' : undefined,
+      value: money(net),
+      tone: net === undefined || net === 0 ? undefined : net > 0 ? 'text-positive' : 'text-negative',
     },
     {
       label: t('charts.summary.saved'),

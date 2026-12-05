@@ -352,6 +352,11 @@ charts:
     ALL: All
   balanceIn: Balance in {{currency}}
   cashflowIn: Income and expenses in {{currency}}
+  allCurrencies: All currencies
+  balanceInAll: Balance in {{currency}} (all currencies)
+  cashflowInAll: Income and expenses in {{currency}} (all currencies)
+  partlyCovered: 'Partly converted: {{currencies}} not included in some periods'
+  notConverted: No rates for this period, so nothing could be converted
   summary:
     label: Period summary
     income: Income

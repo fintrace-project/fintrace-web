@@ -369,6 +369,11 @@ declare const messages: {
     }
     readonly balanceIn: "Balance in {{currency}}"
     readonly cashflowIn: "Income and expenses in {{currency}}"
+    readonly allCurrencies: "All currencies"
+    readonly balanceInAll: "Balance in {{currency}} (all currencies)"
+    readonly cashflowInAll: "Income and expenses in {{currency}} (all currencies)"
+    readonly partlyCovered: "Partly converted: {{currencies}} not included in some periods"
+    readonly notConverted: "No rates for this period, so nothing could be converted"
     readonly summary: {
       readonly label: "Period summary"
       readonly income: "Income"

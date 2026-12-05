@@ -12,7 +12,11 @@ export interface CashflowPoint {
   expense: number
   net: number
   count: number
+  // A converted bucket leaving a held currency out, drawn faded
+  partial?: boolean
 }
+
+const PARTIAL = { itemStyle: { opacity: 0.4 } }
 
 // A bar stands in the middle of its bucket, so a month's spans the month on the shared time axis
 const middle = ({ start, last }: CashflowPoint) => (ts(start) + localDate(addDays(last, 1)).getTime()) / 2
@@ -35,14 +39,20 @@ export class CashflowChart extends TimeChart<CashflowPoint> {
         {
           ...bar,
           name: t('charts.cashflow.income'),
-          data: points.map((point) => [middle(point), point.income]),
+          data: points.map((point) => ({
+            value: [middle(point), point.income],
+            ...(point.partial && PARTIAL),
+          })),
           itemStyle: { color: colours.positive },
         },
         {
           ...bar,
           name: t('charts.cashflow.expense'),
           // Below the axis only where it is drawn: the tooltip shows Core's magnitude, nothing is computed from it
-          data: points.map((point) => [middle(point), -point.expense]),
+          data: points.map((point) => ({
+            value: [middle(point), -point.expense],
+            ...(point.partial && PARTIAL),
+          })),
           itemStyle: { color: colours.negative },
         },
       ],

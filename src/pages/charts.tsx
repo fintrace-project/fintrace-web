@@ -6,7 +6,7 @@ import { BalanceChartView, CashflowChartView } from '@/components/balance-chart'
 import { LoadError } from '@/components/load-error'
 import { PageHeader } from '@/components/page-header'
 import { Panel } from '@/components/panel'
-import { Chips, PeriodPicker } from '@/components/period-bar'
+import { PeriodPicker } from '@/components/period-bar'
 import { PeriodSummary } from '@/components/period-summary'
 import {
   DropdownMenu,
@@ -14,9 +14,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import type { Account, BalanceSeries, Cashflow } from '@/core/api'
-import { cashflowOf, granularityFor, lineOf, type DateWindow } from '@/core/charts/windows'
-import { displayCurrency } from '@/core/currencies'
+import type { Account, BalanceSeries, Cashflow, ConvertedAmount } from '@/core/api'
+import {
+  cashflowOf,
+  convertedCashflowOf,
+  convertedLineOf,
+  coverageOf,
+  granularityFor,
+  lineOf,
+  missingFrom,
+  type DateWindow,
+} from '@/core/charts/windows'
+import { ALL, displayCurrency } from '@/core/currencies'
 import { isoDate } from '@/core/dates'
 import { parsePeriod, periodParam, periodWindow, type Period } from '@/core/periods'
 import { useAccounts, useCurrencyTotals } from '@/hooks/use-accounts'
@@ -25,9 +34,10 @@ import { useCashflow } from '@/hooks/use-cashflow'
 import { useWorkspace } from '@/hooks/use-workspaces'
 import { cn } from '@/lib/utils'
 
-// One currency's balance line and, in a panel of its own, its income and expense bars, over a period picked as on
-// the Statistics page. Everything shown is in the URL, so a reload or a link shows the same charts: `?period=`
-// (this year when absent), `?currency=`, `?account=`.
+// The balance line and, in a panel of its own, the income and expense bars — every currency converted, or one
+// currency's own — over a period picked as on the Statistics page. Everything shown is in the URL, so a reload or a
+// link shows the same charts: `?period=` (this year when absent), `?currency=` (all currencies when absent),
+// `?account=`.
 export function ChartsPage() {
   // WorkspaceLayout renders this page only for a workspace id it has found
   const workspaceId = useParams().workspaceId!
@@ -44,9 +54,15 @@ export function ChartsPage() {
   const accounts = useAccounts(workspaceId)
   const account = accounts.data?.find((candidate) => candidate.id === params.get('account'))
   const accountId = account?.id
-  const held = useCurrencyTotals(workspaceId).data?.byCurrency.map((amount) => amount.currency) ?? []
-  const currency =
-    account?.currency ?? displayCurrency(held, params.get('currency') ?? undefined, workspace.defaultCurrency)
+  const totals = useCurrencyTotals(workspaceId).data
+  // Kept as one array while the totals stay the same, since the converted charts' points are memoised on it
+  const held = useMemo(() => totals?.byCurrency.map((amount) => amount.currency) ?? [], [totals])
+  const picked = params.get('currency') ?? undefined
+  // With several currencies and no account, All is the default; it converts into the workspace's own currency
+  const all = !account && held.length > 1 && (picked === undefined || picked === ALL)
+  const currency = all
+    ? workspace.defaultCurrency
+    : (account?.currency ?? displayCurrency(held, picked, workspace.defaultCurrency))
 
   // Every control replaces the entry, as on Statistics, so Back leaves the page
   const update = (changes: Record<string, string | undefined>) =>
@@ -97,10 +113,10 @@ export function ChartsPage() {
           onPick={(id) => update({ account: id })}
         />
         {!account && held.length > 1 && (
-          <Chips
-            label={t('statistics.currency')}
-            options={held.map((code) => ({ value: code, label: code }))}
-            value={currency}
+          <CurrencyPicker
+            held={held}
+            currency={all ? undefined : currency}
+            // All currencies is the default, so it leaves the address as an absent currency does
             onPick={(value) => update({ currency: value })}
           />
         )}
@@ -122,22 +138,40 @@ export function ChartsPage() {
         <p className="text-sm text-muted-foreground">{t('charts.empty')}</p>
       ) : (
         <>
-          <PeriodSummary totals={cashflow.data.totals} currency={currency} />
+          <PeriodSummary totals={cashflow.data.totals} currency={currency} converted={all} />
           {/* One time axis for both: the period, or for all time from the balance's first activity to today */}
-          <Panel title={t('charts.balanceIn', { currency })}>
+          <Panel title={t(all ? 'charts.balanceInAll' : 'charts.balanceIn', { currency })}>
             <BalanceLine
               currency={currency}
+              all={all ? held : undefined}
               today={today}
               series={series.data}
               bounds={{ from: window?.from ?? series.data.from, to: window?.to ?? today }}
             />
+            {all && (
+              <CoverageNote
+                held={held}
+                amounts={series.data.buckets.map((bucket) => bucket.balance.converted)}
+              />
+            )}
           </Panel>
-          <Panel title={t('charts.cashflowIn', { currency })}>
+          <Panel title={t(all ? 'charts.cashflowInAll' : 'charts.cashflowIn', { currency })}>
             <CashflowBars
               currency={currency}
+              all={all ? held : undefined}
               cashflow={cashflow.data}
               bounds={{ from: window?.from ?? series.data.from, to: window?.to ?? today }}
             />
+            {all && (
+              <CoverageNote
+                held={held}
+                amounts={cashflow.data.buckets.flatMap((bucket) => [
+                  bucket.income.converted,
+                  bucket.expense.converted,
+                  bucket.net.converted,
+                ])}
+              />
+            )}
           </Panel>
         </>
       )}
@@ -145,32 +179,63 @@ export function ChartsPage() {
   )
 }
 
+// Under All, `all` holds the currencies held and the bars are Core's converted figures; otherwise one currency's
 function CashflowBars({
   currency,
+  all,
   cashflow,
   bounds,
 }: {
   currency: string
+  all: string[] | undefined
   cashflow: Cashflow
   bounds: DateWindow
 }) {
-  const points = useMemo(() => cashflowOf(cashflow, currency), [cashflow, currency])
+  const points = useMemo(
+    () => (all ? convertedCashflowOf(cashflow, all) : cashflowOf(cashflow, currency)),
+    [cashflow, currency, all],
+  )
   return <CashflowChartView currency={currency} points={points} bounds={bounds} />
 }
 
 function BalanceLine({
   currency,
+  all,
   today,
   series,
   bounds,
 }: {
   currency: string
+  all: string[] | undefined
   today: string
   series: BalanceSeries
   bounds: DateWindow
 }) {
-  const points = useMemo(() => lineOf(series, currency, today), [series, currency, today])
+  const points = useMemo(
+    () => (all ? convertedLineOf(series, all, today) : lineOf(series, currency, today)),
+    [series, currency, today, all],
+  )
   return <BalanceChartView currency={currency} points={points} bounds={bounds} />
+}
+
+// Under a converted chart, what its period leaves out: a converted figure never implies full coverage (§11.4)
+function CoverageNote({
+  held,
+  amounts,
+}: {
+  held: string[]
+  amounts: (ConvertedAmount | null | undefined)[]
+}) {
+  const { t } = useTranslation()
+  const coverage = coverageOf(amounts, held)
+  if (coverage === 'full') return null
+  return (
+    <p className="text-xs font-semibold text-warning">
+      {coverage === 'none'
+        ? t('charts.notConverted')
+        : t('charts.partlyCovered', { currencies: missingFrom(amounts, held).join(' · ') })}
+    </p>
+  )
 }
 
 // "All accounts" or one: one account holds one currency, so it decides the line's
@@ -186,26 +251,74 @@ function AccountPicker({
   const { t } = useTranslation()
   const label = (account: Account) =>
     account.archived ? t('charts.archivedAccount', { name: account.name }) : account.name
-  const current = accounts?.find((account) => account.id === accountId)
+
+  return (
+    <MenuPicker
+      label={t('charts.account')}
+      everything={t('charts.allAccounts')}
+      options={accounts?.map((account) => ({ value: account.id, label: label(account) })) ?? []}
+      value={accountId}
+      onPick={onPick}
+    />
+  )
+}
+
+// "All currencies", converted, or one currency's own figures; the codes are the ones the accounts hold
+function CurrencyPicker({
+  held,
+  currency,
+  onPick,
+}: {
+  held: string[]
+  currency: string | undefined
+  onPick: (currency: string | undefined) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <MenuPicker
+      label={t('statistics.currency')}
+      everything={t('charts.allCurrencies')}
+      options={held.map((code) => ({ value: code, label: code }))}
+      value={currency}
+      onPick={onPick}
+    />
+  )
+}
+
+// A menu whose first item, `everything`, stands for no choice (undefined), and whose button names the current one
+function MenuPicker({
+  label,
+  everything,
+  options,
+  value,
+  onPick,
+}: {
+  label: string
+  everything: string
+  options: { value: string; label: string }[]
+  value: string | undefined
+  onPick: (value: string | undefined) => void
+}) {
+  const current = options.find((option) => option.value === value)
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={t('charts.account')}
+        aria-label={label}
         className="flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 text-left text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9"
       >
-        <span className="min-w-0 flex-1 truncate">{current ? label(current) : t('charts.allAccounts')}</span>
+        <span className="min-w-0 flex-1 truncate">{current ? current.label : everything}</span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuItem onSelect={() => onPick(undefined)}>
-          <Check className={cn('size-4', accountId ? 'invisible' : '')} aria-hidden />
-          {t('charts.allAccounts')}
+          <Check className={cn('size-4', current ? 'invisible' : '')} aria-hidden />
+          {everything}
         </DropdownMenuItem>
-        {accounts?.map((account) => (
-          <DropdownMenuItem key={account.id} onSelect={() => onPick(account.id)}>
-            <Check className={cn('size-4', account.id === accountId ? '' : 'invisible')} aria-hidden />
-            {label(account)}
+        {options.map((option) => (
+          <DropdownMenuItem key={option.value} onSelect={() => onPick(option.value)}>
+            <Check className={cn('size-4', option === current ? '' : 'invisible')} aria-hidden />
+            {option.label}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
