@@ -7,9 +7,11 @@ import { Pending } from '@/components/panel'
 import { CreateAccountDialog } from '@/components/create-account-dialog'
 import { LoadError } from '@/components/load-error'
 import { PageHeader } from '@/components/page-header'
-import { formatBalance } from '@/core/format'
+import { Sparkline } from '@/components/sparkline'
+import { formatBalance, formatCompactMoney, formatMoney } from '@/core/format'
 import { cn } from '@/lib/utils'
 import { useAccountRows, type AccountRow } from '@/hooks/use-accounts'
+import { CARD_DAYS, useAccountCard } from '@/hooks/use-account-card'
 import { useWorkspace } from '@/hooks/use-workspaces'
 
 export function AccountsPage() {
@@ -23,7 +25,7 @@ export function AccountsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t('sections.accounts')} />
+      <PageHeader title={t('sections.accounts')} subtitle={t('accounts.span', { count: CARD_DAYS })} />
 
       {error ? (
         <LoadError title={t('errors.loadAccounts')} error={error} onRetry={retry} />
@@ -71,13 +73,19 @@ function AccountCard({
   muted?: boolean
   children?: ReactNode
 }) {
+  const { t } = useTranslation()
+  const { balances, net } = useAccountCard(account, !muted)
+  // The arrow carries the sign, so the figure is shown as a magnitude
+  const change = formatMoney(Math.abs(net ?? 0), account.currency)
+  const label = { name: account.name, currency: account.currency, balance: formatBalance(balance) }
   return (
     <div
       className={cn(
-        'relative flex min-w-0 flex-col gap-3.5 rounded-2xl border bg-card p-5',
+        'relative isolate flex min-w-0 flex-col gap-3.5 overflow-hidden rounded-2xl border bg-card p-5',
         muted && 'bg-card/50',
       )}
     >
+      {balances && <Sparkline values={balances} colorId={account.id} className="absolute inset-0 -z-10" />}
       <div className="flex items-start justify-between gap-2">
         <InitialsAvatar
           name={account.name}
@@ -90,14 +98,37 @@ function AccountCard({
         {/* The link's area stretches over the card; the card's controls sit above it */}
         <Link
           to={`/w/${account.workspaceId}/accounts/${account.id}`}
+          aria-label={
+            !net
+              ? t('accounts.card.label', label)
+              : t(net > 0 ? 'accounts.card.labelUp' : 'accounts.card.labelDown', {
+                  ...label,
+                  amount: change,
+                  count: CARD_DAYS,
+                })
+          }
           className="truncate text-row font-bold after:absolute after:inset-0 after:rounded-2xl"
         >
           {account.name}
         </Link>
         <span className="text-xs text-muted-foreground">{account.currency}</span>
       </span>
-      <span className={cn('text-2xl font-extrabold tracking-tight', muted && 'text-muted-foreground')}>
-        {formatBalance(balance)}
+      <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className={cn('text-2xl font-extrabold tracking-tight', muted && 'text-muted-foreground')}>
+          {formatBalance(balance)}
+        </span>
+        {!!net && (
+          <span
+            aria-hidden
+            className={cn(
+              'flex h-6.5 items-center gap-1 rounded-full border bg-card/85 px-2.5 text-xs whitespace-nowrap',
+              net > 0 ? 'text-positive' : 'text-negative',
+            )}
+          >
+            {net > 0 ? '▲' : '▼'}
+            <b className="font-bold">{formatCompactMoney(Math.abs(net), account.currency)}</b>
+          </span>
+        )}
       </span>
       {muted && <div className="relative z-10">{children}</div>}
     </div>

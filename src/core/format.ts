@@ -144,6 +144,26 @@ const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumF
 // "80K", "−40K", "1.2M": an axis's figure where the currency is named elsewhere; a true minus, as in the feeds
 export const formatCompact = (n: number) => compact.format(n).replace('-', '−')
 
+const compactMoney = new Map<string, Intl.NumberFormat>()
+
+// "€1.2K" for 1,264: a glance at a figure shown in full elsewhere. Cut rather than rounded, so it never claims more
+// than the figure.
+export function formatCompactMoney(amount: number, currency: string): string {
+  let format = compactMoney.get(currency)
+  if (!format) {
+    format = new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      notation: 'compact',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 1,
+      roundingMode: 'trunc',
+    })
+    compactMoney.set(currency, format)
+  }
+  return format.format(amount).replace('-', '−')
+}
+
 // Bytes, kilobytes or megabytes, the unit's name written by Intl in the user's language
 export function formatBytes(bytes: number): string {
   const [value, unit] =

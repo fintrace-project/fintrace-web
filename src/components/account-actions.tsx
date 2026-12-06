@@ -38,7 +38,7 @@ export function AccountMenu({ account }: { account: Account }) {
             size="icon"
             disabled={setArchived.isPending}
             aria-label={t('accounts.actions', { name: account.name })}
-            className="size-11 rounded-control md:size-9"
+            className="size-11 rounded-full bg-card md:size-8"
           >
             <EllipsisVertical aria-hidden />
           </Button>

@@ -155,12 +155,20 @@ declare const messages: {
     readonly noExpenses: "No expenses over the past year."
     readonly allAccounts: "All accounts →"
     readonly balance: "Balance"
-    readonly changePending: "▲ —"
     readonly since: "vs {{date}}"
     readonly allCharts: "All charts →"
   }
   readonly accounts: {
     readonly empty: "No accounts yet."
+    readonly span_one: "Each card's chart and change cover the last day."
+    readonly span_other: "Each card's chart and change cover the last {{count}} days."
+    readonly card: {
+      readonly label: "{{name}}, {{currency}}, balance {{balance}}"
+      readonly labelUp_one: "{{name}}, {{currency}}, balance {{balance}}, net up {{amount}} in the last day"
+      readonly labelUp_other: "{{name}}, {{currency}}, balance {{balance}}, net up {{amount}} in the last {{count}} days"
+      readonly labelDown_one: "{{name}}, {{currency}}, balance {{balance}}, net down {{amount}} in the last day"
+      readonly labelDown_other: "{{name}}, {{currency}}, balance {{balance}}, net down {{amount}} in the last {{count}} days"
+    }
     readonly add: "Add account"
     readonly create: {
       readonly title: "New account"

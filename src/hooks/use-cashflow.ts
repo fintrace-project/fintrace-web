@@ -17,8 +17,8 @@ export type CashflowRequest = BalanceSeriesRequest
 
 // Income, expense, net and the operations per currency in each bucket, and the period's totals, all Core's.
 // Under the workspace's key, so every write refreshes it.
-export function useCashflow(workspaceId: string, request: CashflowRequest) {
-  return useQuery(cashflowQuery(workspaceId, request))
+export function useCashflow(workspaceId: string, request: CashflowRequest, enabled = true) {
+  return useQuery({ ...cashflowQuery(workspaceId, request), enabled })
 }
 
 function cashflowQuery(

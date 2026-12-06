@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { BalanceChartView } from '@/components/balance-chart'
+import { ChangeChip } from '@/components/change-chip'
 import { ConvertedScope } from '@/components/converted-scope'
 import { ChartCoverageNote } from '@/components/coverage-note'
 import { Panel, Pending } from '@/components/panel'
@@ -92,11 +93,8 @@ export function BalancePanel({ workspaceId, currency }: { workspaceId: string; c
             </span>
           )}
         </p>
-        {/* The change over the span is Core's to compute (3.15); its place holds a placeholder until then */}
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="rounded-md bg-muted px-1.5 py-0.5 font-semibold">
-            {t('overview.changePending')}
-          </span>
+          <ChangeChip />
           {t('overview.since', { date: formatShortDate(window.from) })}
         </p>
       </div>

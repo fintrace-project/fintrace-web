@@ -17,9 +17,11 @@ export interface BalanceSeriesRequest {
 export function useBalanceSeries(
   workspaceId: string,
   { granularity, from, to, accountIds, targetCurrency }: BalanceSeriesRequest,
+  enabled = true,
 ) {
   const accounts = accountIds?.length ? accountIds : undefined
   return useQuery({
+    enabled,
     queryKey: [
       'workspaces',
       workspaceId,
