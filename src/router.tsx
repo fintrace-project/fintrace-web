@@ -86,11 +86,40 @@ export const router = createBrowserRouter([
           },
           {
             path: 'statistics',
-            lazy: { Component: () => import('@/pages/statistics').then((m) => m.StatisticsPage) },
+            lazy: { Component: () => import('@/pages/statistics').then((m) => m.StatisticsLayout) },
+            children: [
+              {
+                index: true,
+                lazy: { Component: () => import('@/pages/statistics').then((m) => m.ToStatisticsTab) },
+              },
+              {
+                path: 'summary',
+                lazy: { Component: () => import('@/pages/statistics/summary').then((m) => m.SummaryTab) },
+              },
+              {
+                path: 'categories',
+                lazy: {
+                  Component: () => import('@/pages/statistics/categories').then((m) => m.CategoriesTab),
+                },
+              },
+              {
+                path: 'cash-flow',
+                lazy: { Component: () => import('@/pages/statistics/cash-flow').then((m) => m.CashFlowTab) },
+              },
+              {
+                path: 'accounts',
+                lazy: { Component: () => import('@/pages/statistics/accounts').then((m) => m.AccountsTab) },
+              },
+              {
+                path: 'habits',
+                lazy: { Component: () => import('@/pages/statistics/habits').then((m) => m.HabitsTab) },
+              },
+            ],
           },
+          // The Charts page became the Statistics page's Summary tab: old links and bookmarks land there
           {
             path: 'charts',
-            lazy: { Component: () => import('@/pages/charts').then((m) => m.ChartsPage) },
+            lazy: { Component: () => import('@/pages/statistics').then((m) => m.FromCharts) },
           },
           {
             path: 'settings',

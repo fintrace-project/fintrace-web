@@ -20,7 +20,7 @@ import {
   type HeatmapPeriod,
   type SpendingFacts,
 } from '@/core/heatmap'
-import { useCashflowYears, useDailyCashflow } from '@/hooks/use-cashflow'
+import { useCashflowYears, useDailyCashflow, useHistoryCashflow } from '@/hooks/use-cashflow'
 import { cn } from '@/lib/utils'
 
 const MODES: HeatmapMode[] = ['SPENDING', 'TRANSACTIONS', 'NET']
@@ -34,29 +34,74 @@ const figureOf = (amounts: CurrencyAmounts | undefined, currency: string, fallba
 
 // The overview's year of days, GitHub-style (4.20): every figure Core's — the daily buckets and the period's
 // totals — and the chips only counted and compared over them. Every currency converted into the display one
-// (4.13c); with nothing converted, the display currency's accounts alone.
-export function HeatmapCard({ workspaceId, currency }: { workspaceId: string; currency: string }) {
+// (4.13c); with nothing converted, or with `only`, the display currency's accounts alone. Given a `period`, the
+// card follows it and drops its own picker, as on the Statistics page, whose filters also pick the accounts.
+export function HeatmapCard({
+  workspaceId,
+  currency,
+  period: shown,
+  accountIds,
+  only = false,
+  title,
+}: {
+  workspaceId: string
+  currency: string
+  // 'ALL': the whole history, a row of weeks per calendar year, newest on top
+  period?: HeatmapPeriod | 'ALL'
+  accountIds?: string[]
+  only?: boolean
+  // A heading over the card, as a panel has, where the page around it gives none
+  title?: string
+}) {
   const { t } = useTranslation()
   const [today] = useState(() => isoDate(new Date()))
-  const [period, setPeriod] = useState<HeatmapPeriod>('LAST_YEAR')
+  const [own, setPeriod] = useState<HeatmapPeriod>('LAST_YEAR')
+  const period = shown ?? own
+  const whole = period === 'ALL'
   const [mode, setMode] = useState<HeatmapMode>('SPENDING')
   const [picked, setPicked] = useState<string>()
 
-  const window = useMemo(() => heatmapWindow(period, today), [period, today])
-  const daily = useDailyCashflow(workspaceId, window, currency)
+  const history = useHistoryCashflow(workspaceId, today, currency, accountIds, whole)
+  const first = history.totals?.from
+  const window = useMemo(
+    () => (period === 'ALL' ? { from: first ?? today, to: today } : heatmapWindow(period, today)),
+    [period, first, today],
+  )
+  const single = useDailyCashflow(workspaceId, window, currency, accountIds, !whole)
+  // A span, such as a month, is drawn in its calendar year's grid, the rest of the year left out
+  const spanYear = typeof period === 'object' ? Number(period.from.slice(0, 4)) : undefined
+  // Core's totals for the headline and the chips, and the days in one cashflow or a year's each
+  const totals = whole ? history.totals : single.data
+  const cashflows = useMemo(
+    () => (whole ? history.days : single.data && [single.data]),
+    [whole, history.days, single.data],
+  )
+  const error = whole ? history.error : single.error
   const { years } = useCashflowYears(workspaceId)
-  const figures = useMemo(() => (daily.data ? cashflowFigures(daily.data) : []), [daily.data])
+  const figures = useMemo(() => cashflows?.flatMap(cashflowFigures) ?? [], [cashflows])
   const coverage = coverageOf(figures)
-  const fallback = coverage === 'none'
-  const converted = convertedOthers(figures, currency).length > 0
+  const fallback = only || coverage === 'none'
+  const converted = !only && convertedOthers(figures, currency).length > 0
   // A day with nothing converted has no figure, so its cell stays empty and the facts pass it by
   const days = useMemo(
-    () => (!daily.data ? [] : fallback ? cashflowOf(daily.data, currency) : convertedCashflowOf(daily.data)),
-    [daily.data, fallback, currency],
+    () =>
+      cashflows?.flatMap((cashflow) =>
+        fallback ? cashflowOf(cashflow, currency) : convertedCashflowOf(cashflow),
+      ) ?? [],
+    [cashflows, fallback, currency],
   )
-  const layout = useMemo(
-    () => heatmapLayout(period, window, days, mode, today),
-    [period, window, days, mode, today],
+  // Every grid shaded on the scale of all the days shown
+  const grids = useMemo(
+    () =>
+      period === 'ALL'
+        ? history.years.toReversed().map((each) => ({
+            year: each,
+            layout: heatmapLayout(each, heatmapWindow(each, today), days, mode, today),
+          }))
+        : spanYear !== undefined
+          ? [{ year: undefined, layout: heatmapLayout(spanYear, window, days, mode, today, window) }]
+          : [{ year: undefined, layout: heatmapLayout(period, window, days, mode, today) }],
+    [period, history.years, window, days, spanYear, mode, today],
   )
   const facts = useMemo(() => spendingFacts(days), [days])
 
@@ -66,14 +111,15 @@ export function HeatmapCard({ workspaceId, currency }: { workspaceId: string; cu
 
   return (
     <section
-      aria-label={t('heatmap.title')}
+      aria-label={title ?? t('heatmap.title')}
       className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card px-4 py-4 md:px-6 lg:flex-row lg:gap-6"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-4">
+        {title && <h2 className="text-base font-bold">{title}</h2>}
         <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
           {/* The scope sits right under the figure it qualifies, not under the toggle's taller row */}
           <div className="flex flex-col gap-1">
-            <Headline cashflow={daily.data} mode={mode} currency={currency} fallback={fallback} />
+            <Headline cashflow={totals} mode={mode} currency={currency} fallback={fallback} />
             {/* With other currencies converted, the dates and the line that opens on their rates; else the
                 display currency's accounts alone */}
             <p className="text-xs text-muted-foreground">
@@ -94,48 +140,54 @@ export function HeatmapCard({ workspaceId, currency }: { workspaceId: string; cu
           </div>
           <ModePicker mode={mode} onPick={setMode} />
         </div>
-        <PeriodPicker
-          years={years}
-          period={period}
-          onPick={setPeriod}
-          className="flex-row overflow-x-auto [scrollbar-width:none] lg:hidden"
-        />
+        {!shown && (
+          <PeriodPicker
+            years={years}
+            period={own}
+            onPick={setPeriod}
+            className="flex-row overflow-x-auto [scrollbar-width:none] lg:hidden"
+          />
+        )}
 
-        {daily.error ? (
+        {error ? (
           <LoadError
             title={t('errors.loadSeries')}
-            error={daily.error}
-            onRetry={() => void daily.refetch()}
+            error={error}
+            onRetry={() => (whole ? history.refetch() : void single.refetch())}
           />
-        ) : !daily.data ? (
+        ) : !totals || !cashflows ? (
           <p className="text-sm text-muted-foreground">{t('common.loading')}</p>
         ) : (
           <>
-            <Facts cashflow={daily.data} facts={facts} currency={currency} fallback={fallback} />
-            <HeatmapGrid
-              layout={layout}
-              mode={mode}
-              currency={currency}
-              selected={selected}
-              today={today}
-              onSelect={setPicked}
-            />
+            <Facts cashflow={totals} facts={facts} currency={currency} fallback={fallback} />
+            {grids.map(({ year, layout }) => (
+              <div key={year ?? 'span'} className="flex flex-col gap-1">
+                {year !== undefined && <h3 className="text-xs font-bold text-muted-foreground">{year}</h3>}
+                <HeatmapGrid
+                  layout={layout}
+                  mode={mode}
+                  currency={currency}
+                  selected={selected}
+                  today={today}
+                  onSelect={setPicked}
+                  label={year === undefined ? undefined : t('heatmap.yearLabel', { year })}
+                />
+              </div>
+            ))}
             <Legend mode={mode} />
             <SelectedDay workspaceId={workspaceId} date={selected} day={day} currency={currency} />
-            <ChartCoverageNote figures={figures} fallback={currency} />
+            {/* One currency's own figures convert nothing, so leave nothing out */}
+            {!only && <ChartCoverageNote figures={figures} fallback={currency} />}
             {/* The count is of operations, not money, so it takes in a currency the figures leave out */}
-            {coverage === 'partial' && (
+            {!only && coverage === 'partial' && (
               <p className="-mt-3 text-xs text-muted-foreground">{t('heatmap.countedAll')}</p>
             )}
           </>
         )}
       </div>
-      <PeriodPicker
-        years={years}
-        period={period}
-        onPick={setPeriod}
-        className="w-36 flex-col max-lg:hidden"
-      />
+      {!shown && (
+        <PeriodPicker years={years} period={own} onPick={setPeriod} className="w-36 flex-col max-lg:hidden" />
+      )}
     </section>
   )
 }
@@ -232,7 +284,8 @@ function ModePicker({ mode, onPick }: { mode: HeatmapMode; onPick: (mode: Heatma
     <div
       role="group"
       aria-label={t('heatmap.mode')}
-      className="flex gap-1 self-start rounded-xl bg-muted/60 p-1"
+      // The card's width on a phone, its buttons sharing it; beside the headline from md
+      className="flex gap-1 rounded-xl bg-muted/60 p-1 md:self-start"
     >
       {MODES.map((each) => (
         <button
@@ -241,7 +294,7 @@ function ModePicker({ mode, onPick }: { mode: HeatmapMode; onPick: (mode: Heatma
           aria-pressed={each === mode}
           onClick={() => onPick(each)}
           className={cn(
-            'min-h-11 rounded-lg px-3 text-sm font-bold transition-colors md:min-h-9',
+            'min-h-11 flex-1 rounded-lg px-3 text-sm font-bold whitespace-nowrap transition-colors md:min-h-9 md:flex-none',
             each === mode ? 'bg-card shadow-xs' : 'text-muted-foreground hover:text-foreground',
           )}
         >
@@ -265,7 +318,7 @@ function PeriodPicker({
   className?: string
 }) {
   const { t } = useTranslation()
-  const periods: HeatmapPeriod[] = ['LAST_YEAR', ...(years ?? [])]
+  const periods: ('LAST_YEAR' | number)[] = ['LAST_YEAR', ...(years ?? [])]
   return (
     <div role="group" aria-label={t('heatmap.period')} className={cn('flex shrink-0 gap-1', className)}>
       {periods.map((each) => (

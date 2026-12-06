@@ -3,11 +3,13 @@ import { addDays, localDate } from '@/core/dates'
 import type { CashflowPoint } from '@/core/charts/cashflow-chart'
 import type { DateWindow } from '@/core/charts/windows'
 
-// "Last 12 months" or a calendar year (4.20)
-export type HeatmapPeriod = 'LAST_YEAR' | number
+// "Last 12 months" or a calendar year (4.20), or a span such as the Statistics page's month
+export type HeatmapPeriod = 'LAST_YEAR' | number | DateWindow
 
-// The days a period covers: a year back to today, or a calendar year stopped at today, so no future day is asked for
+// The days a period covers: a year back to today, or a calendar year or a span stopped at today, so no future day is
+// asked for
 export function heatmapWindow(period: HeatmapPeriod, today: string): DateWindow {
+  if (typeof period === 'object') return { from: period.from, to: period.to < today ? period.to : today }
   if (period === 'LAST_YEAR') {
     // Today a year ago, the 28th standing in for a 29 February the year before lacks; the window starts the day after
     const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4).replace('-02-29', '-02-28')}`
@@ -29,6 +31,8 @@ export interface HeatmapCell {
   date: string
   // A day the period covers but that has not come yet: outlined, unfilled
   future: boolean
+  // A day the grid draws but the figures leave out, such as the rest of a month's year: outlined, unfilled
+  outside: boolean
   // The day's bucket as Core sent it; absent for a future day
   day?: CashflowPoint
   // 0 for nothing, 1–4 by quantile of the period's non-zero days; negative for a net below zero
@@ -54,16 +58,23 @@ function quartiles(values: number[]): number[] {
 
 const levelIn = (value: number, cuts: number[]) => 1 + cuts.filter((cut) => value > cut).length
 
-// The grid for a period: the whole calendar year when one is shown, future days included, else the window. Net
-// is cut on each side of zero apart, so the two hues each use all their shades.
+// The grid for a period: the whole calendar year or span when one is shown, future days included, else the window. Net
+// is cut on each side of zero apart, so the two hues each use all their shades. With `active`, the days outside it
+// are drawn but left out.
 export function heatmapLayout(
   period: HeatmapPeriod,
   window: DateWindow,
   days: CashflowPoint[],
   mode: HeatmapMode,
   today: string,
+  active?: DateWindow,
 ): HeatmapLayout {
-  const span = period === 'LAST_YEAR' ? window : { from: `${period}-01-01`, to: `${period}-12-31` }
+  const span =
+    period === 'LAST_YEAR'
+      ? window
+      : typeof period === 'object'
+        ? period
+        : { from: `${period}-01-01`, to: `${period}-12-31` }
   const byDate = new Map(days.map((day) => [day.start, day]))
   const values = days.map((day) => valueOf(day, mode))
   const upper = quartiles(values.filter((value) => value > 0))
@@ -89,7 +100,8 @@ export function heatmapLayout(
       }
       if (date.endsWith('-01') || date === span.from) months.push({ column: weeks.length, date })
       const day = byDate.get(date)
-      week.push({ date, future: date > today, day, level: level(day) })
+      const outside = !!active && (date < active.from || date > active.to)
+      week.push({ date, future: date > today, outside, day, level: level(day) })
     }
     weeks.push(week)
   }

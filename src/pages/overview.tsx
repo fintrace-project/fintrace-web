@@ -88,7 +88,7 @@ function WhereMoneyWent({ workspaceId, currency }: { workspaceId: string; curren
       className="md:max-lg:hidden"
       // Below the list as in the prototype: beside the title it squeezes both onto two lines
       footer={
-        <MoreLink to={`/w/${workspaceId}/statistics?currency=${encodeURIComponent(currency)}`}>
+        <MoreLink to={`/w/${workspaceId}/statistics/categories?currency=${encodeURIComponent(currency)}`}>
           {t('overview.allStatistics')}
         </MoreLink>
       }

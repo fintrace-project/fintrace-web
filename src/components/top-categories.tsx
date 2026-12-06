@@ -21,6 +21,8 @@ export function TopCategoriesList({
   currency,
   limit,
   window,
+  accountIds,
+  only = false,
   thisMonth = false,
   note = false,
 }: {
@@ -30,18 +32,23 @@ export function TopCategoriesList({
   limit: number
   // All time when absent
   window?: DateWindow
+  // Every account when absent or empty
+  accountIds?: string[]
+  // The currency's own operations alone, nothing converted into it
+  only?: boolean
   // Says "this month" rather than "this period" when there is nothing
   thisMonth?: boolean
   // Names what the figures leave out, where the list is the whole card
   note?: boolean
 }) {
   const { t } = useTranslation()
-  const converted = useTopCategories(workspaceId, kind, currency, limit, window).data
+  const converted = useTopCategories(workspaceId, kind, currency, limit, window, { accountIds, only }).data
   // With nothing converted Core ranks every currency unconverted, so the currency's own ranking is asked for instead
   const unavailable = !!converted && nothingConverted(converted.total)
   const own = useTopCategories(workspaceId, kind, currency, limit, window, {
     only: true,
     enabled: unavailable,
+    accountIds,
   }).data
   const top = unavailable ? own : converted
   const categories = useCategories(workspaceId).data

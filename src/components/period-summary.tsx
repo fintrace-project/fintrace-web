@@ -4,8 +4,8 @@ import { formatMoney, formatPercent } from '@/core/format'
 import { cn } from '@/lib/utils'
 
 // The period's income, expenses, net and the share of income kept, all Core's totals for one currency — or, with
-// `converted`, every currency's converted into it. Saved is blank where Core gives no ratio: a period with no income
-// kept nothing and spent nothing of it (3.6b), and Core's ratios are per currency, so never under `converted`.
+// `converted`, every currency's converted into it. Saved is Core's ratio, which a period with no income has none of
+// (3.6b), so it says so; under `converted` there is no Saved at all, Core's ratios being per currency.
 export function PeriodSummary({
   totals,
   currency,
@@ -24,9 +24,10 @@ export function PeriodSummary({
   const money = (amount: number | undefined) =>
     amount === undefined ? '—' : formatMoney(amount, currency).replace('-', '−')
   const net = of(totals.net)
-  const saved = converted ? undefined : totals.netRatio.find((each) => each.currency === currency)?.ratio
+  const saved = totals.netRatio.find((each) => each.currency === currency)?.ratio
 
-  const figures = [
+  // `note`: a sentence in the figure's place, not a figure
+  const figures: { label: string; value: string; tone?: string; note?: boolean }[] = [
     {
       label: t('charts.summary.income'),
       value: money(of(totals.income)),
@@ -42,20 +43,45 @@ export function PeriodSummary({
       value: money(net),
       tone: net === undefined || net === 0 ? undefined : net > 0 ? 'text-positive' : 'text-negative',
     },
-    {
-      label: t('charts.summary.saved'),
-      value: saved === undefined ? '—' : formatPercent(saved),
-      tone: undefined,
-    },
+    ...(converted
+      ? []
+      : [
+          saved === undefined
+            ? { label: t('charts.summary.saved'), value: t('statistics.noIncome'), note: true }
+            : {
+                label: t('charts.summary.saved'),
+                value: formatPercent(saved).replace('-', '−'),
+                // Kept is the net's side: green, red when more was spent than came in
+                tone: !saved ? undefined : saved > 0 ? 'text-positive' : 'text-negative',
+              },
+        ]),
   ]
+  const three = figures.length === 3
 
   return (
     <div role="group" aria-label={t('charts.summary.label')}>
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {figures.map(({ label, value, tone }) => (
-          <div key={label} className="flex flex-col gap-0.5 rounded-2xl border bg-card px-4 py-3">
+      <dl className={cn('grid grid-cols-2 gap-3', three ? 'md:grid-cols-3' : 'md:grid-cols-4')}>
+        {figures.map(({ label, value, tone, note }) => (
+          <div
+            key={label}
+            className={cn(
+              'flex flex-col gap-0.5 rounded-2xl border bg-card px-4 py-3',
+              // Three on a phone: the net takes the row under income and expenses, never half of it
+              three && 'last:col-span-2 md:last:col-span-1',
+            )}
+          >
             <dt className="text-xs font-semibold text-muted-foreground">{label}</dt>
-            <dd className={cn('text-lg font-extrabold tabular-nums', tone)}>{value}</dd>
+            <dd
+              className={cn(
+                note
+                  ? // As the Top income card says it
+                    'flex min-h-7 items-center text-xs text-muted-foreground'
+                  : 'text-lg font-extrabold tabular-nums',
+                tone,
+              )}
+            >
+              {value}
+            </dd>
           </div>
         ))}
       </dl>

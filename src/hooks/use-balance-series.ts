@@ -6,8 +6,8 @@ export interface BalanceSeriesRequest {
   // Omitted, Core starts at the selection's first activity and ends today (§11.4)
   from?: string
   to?: string
-  // One account, or every account when omitted
-  accountId?: string
+  // The accounts picked, or every account when omitted or empty
+  accountIds?: string[]
   // What `converted` is in; Core's default is the workspace's currency
   targetCurrency?: string
 }
@@ -16,8 +16,9 @@ export interface BalanceSeriesRequest {
 // refreshes it; the previous series stays on screen while a new granularity or window loads.
 export function useBalanceSeries(
   workspaceId: string,
-  { granularity, from, to, accountId, targetCurrency }: BalanceSeriesRequest,
+  { granularity, from, to, accountIds, targetCurrency }: BalanceSeriesRequest,
 ) {
+  const accounts = accountIds?.length ? accountIds : undefined
   return useQuery({
     queryKey: [
       'workspaces',
@@ -27,7 +28,7 @@ export function useBalanceSeries(
       granularity,
       from,
       to,
-      accountId,
+      accounts,
       targetCurrency,
     ],
     queryFn: async ({ signal }) =>
@@ -39,7 +40,7 @@ export function useBalanceSeries(
               granularity,
               from,
               to,
-              accountIds: accountId ? [accountId] : undefined,
+              accountIds: accounts,
               targetCurrency,
             },
           },

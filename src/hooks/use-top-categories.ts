@@ -13,17 +13,41 @@ export function useTopCategories(
   targetCurrency: string,
   limit: number,
   window?: DateWindow,
-  { only = false, enabled = true }: { only?: boolean; enabled?: boolean } = {},
+  {
+    only = false,
+    enabled = true,
+    accountIds,
+  }: { only?: boolean; enabled?: boolean; accountIds?: string[] } = {},
 ) {
   const { from, to } = window ?? {}
+  const accounts = accountIds?.length ? accountIds : undefined
   return useQuery({
-    queryKey: ['workspaces', workspaceId, 'top-categories', kind, limit, from, to, only, targetCurrency],
+    queryKey: [
+      'workspaces',
+      workspaceId,
+      'top-categories',
+      kind,
+      limit,
+      from,
+      to,
+      only,
+      accounts,
+      targetCurrency,
+    ],
     queryFn: async ({ signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/statistics/categories/top', {
           params: {
             path: { workspaceId },
-            query: { kind, targetCurrency, currency: only ? targetCurrency : undefined, limit, from, to },
+            query: {
+              kind,
+              targetCurrency,
+              currency: only ? targetCurrency : undefined,
+              limit,
+              from,
+              to,
+              accountIds: accounts,
+            },
           },
           signal,
         }),

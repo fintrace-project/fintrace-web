@@ -54,7 +54,6 @@ declare const messages: {
     readonly categories: "Categories"
     readonly operations: "Operations"
     readonly statistics: "Statistics"
-    readonly charts: "Charts"
   }
   readonly account: {
     readonly account: "Account"
@@ -335,6 +334,37 @@ declare const messages: {
     readonly olderAnchor: "Older recorded balance"
   }
   readonly statistics: {
+    readonly tabs: {
+      readonly label: "Statistics sections"
+      readonly summary: "Summary"
+      readonly categories: "Categories"
+      readonly cashFlow: "Cash flow"
+      readonly accounts: "Accounts"
+      readonly habits: "Habits"
+    }
+    readonly accounts: {
+      readonly asOf: "Balances at the end of {{date}}"
+      readonly byAccount: "By account"
+      readonly byCurrency: "By currency"
+      readonly everyAccount: "Balances by currency cover every account. Clear the account filter to see them."
+      readonly none: "No accounts in this selection."
+    }
+    readonly habits: {
+      readonly spendingDays: "Spending days"
+    }
+    readonly cashFlow: {
+      readonly label: "Months of {{year}}"
+      readonly empty: "No income or expenses in this period."
+    }
+    readonly summary: {
+      readonly gap: "No operations after {{last}}. The charts show {{from}} to {{last}}."
+      readonly gapEmpty: "No operations after {{last}}, so this period has none."
+      readonly topExpenses: "Top expenses"
+      readonly topIncome: "Top income"
+      readonly accounts: "Accounts"
+      readonly allCategories: "All categories →"
+      readonly allAccounts: "All accounts →"
+    }
     readonly expenses: "Expenses"
     readonly income: "Income"
     readonly period: "Period"
@@ -343,11 +373,15 @@ declare const messages: {
     readonly pickMonth: "{{month}}, pick another month"
     readonly previousYear: "Previous year"
     readonly nextYear: "Next year"
-    readonly wholeYear: "All of {{year}}"
-    readonly thisYear: "This year"
+    readonly pickYear: "{{year}}, pick another year"
+    readonly periodKind: "Period type"
+    readonly month: "Month"
+    readonly year: "Year"
     readonly allTime: "All time"
+    readonly accountsLabel: "Accounts"
+    readonly accountsPicked_one: "{{count}} account"
+    readonly accountsPicked_other: "{{count}} accounts"
     readonly currency: "Currency"
-    readonly shownIn: "Shown in"
     readonly path: "Category path"
     readonly allExpenses: "All expenses"
     readonly allIncome: "All income"
@@ -356,7 +390,6 @@ declare const messages: {
     readonly noIncome: "No income in this period"
   }
   readonly charts: {
-    readonly account: "Account"
     readonly allAccounts: "All accounts"
     readonly archivedAccount: "{{name}} (archived)"
     readonly range: "Range"
@@ -392,6 +425,7 @@ declare const messages: {
   readonly heatmap: {
     readonly title: "Daily spending"
     readonly label: "Daily activity"
+    readonly yearLabel: "Daily activity in {{year}}"
     readonly spent: "spent"
     readonly spentLabel: "Spent"
     readonly net: "net"
@@ -434,6 +468,7 @@ declare const messages: {
       readonly NET: "{{date}} · net {{amount}}"
       readonly nothing: "{{date}} · nothing recorded"
       readonly future: "{{date}} · not yet"
+      readonly outside: "{{date}} · outside the period"
     }
   }
   readonly preferences: {

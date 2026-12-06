@@ -15,14 +15,14 @@ export function useAccounts(workspaceId: string) {
   })
 }
 
-// One balance per account in its own currency, computed by Core
-export function useAccountBalances(workspaceId: string) {
+// One balance per account in its own currency, computed by Core, at the end of `asOf` — today when omitted
+export function useAccountBalances(workspaceId: string, asOf?: string) {
   return useQuery({
-    queryKey: ['workspaces', workspaceId, 'balances', 'accounts'],
+    queryKey: ['workspaces', workspaceId, 'balances', 'accounts', asOf ?? null],
     queryFn: async ({ signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/statistics/balances/accounts', {
-          params: { path: { workspaceId }, query: { includeArchived: true } },
+          params: { path: { workspaceId }, query: { includeArchived: true, asOf } },
           signal,
         }),
       ).balances,
@@ -30,15 +30,15 @@ export function useAccountBalances(workspaceId: string) {
 }
 
 // Every account's balance summed per currency by Core, archived accounts included as on the pages, and converted
-// into targetCurrency — the workspace's default when omitted. A new target keeps the last figures on screen while
-// it loads, but never another workspace's.
-export function useCurrencyTotals(workspaceId: string, targetCurrency?: string) {
+// into targetCurrency — the workspace's default when omitted — at the end of `asOf`, today when omitted. A new
+// target keeps the last figures on screen while it loads, but never another workspace's.
+export function useCurrencyTotals(workspaceId: string, targetCurrency?: string, asOf?: string) {
   return useQuery({
-    queryKey: ['workspaces', workspaceId, 'balances', 'currencies', targetCurrency ?? null],
+    queryKey: ['workspaces', workspaceId, 'balances', 'currencies', targetCurrency ?? null, asOf ?? null],
     queryFn: async ({ signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/statistics/balances/currencies', {
-          params: { path: { workspaceId }, query: { includeArchived: true, targetCurrency } },
+          params: { path: { workspaceId }, query: { includeArchived: true, targetCurrency, asOf } },
           signal,
         }),
       ).totals,
@@ -52,9 +52,9 @@ export interface AccountRow {
 }
 
 // Accounts and their balances, fetched in parallel and matched by id; the archived ones apart
-export function useAccountRows(workspaceId: string) {
+export function useAccountRows(workspaceId: string, asOf?: string) {
   const accounts = useAccounts(workspaceId)
-  const balances = useAccountBalances(workspaceId)
+  const balances = useAccountBalances(workspaceId, asOf)
 
   let rows: AccountRow[] | undefined
   let archived: AccountRow[] | undefined

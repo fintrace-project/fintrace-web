@@ -35,6 +35,7 @@ function coloursOf(element: HTMLElement): ChartColours {
   }
   return {
     line: token('--ws'),
+    ink: token('--foreground'),
     text: token('--muted-foreground'),
     grid: token('--border'),
     positive: token('--positive'),

@@ -55,7 +55,6 @@ sections:
   categories: Categories
   operations: Operations
   statistics: Statistics
-  charts: Charts
 
 account:
   account: Account
@@ -319,6 +318,32 @@ feed:
   olderAnchor: Older recorded balance
 
 statistics:
+  tabs:
+    label: Statistics sections
+    summary: Summary
+    categories: Categories
+    cashFlow: Cash flow
+    accounts: Accounts
+    habits: Habits
+  accounts:
+    asOf: Balances at the end of {{date}}
+    byAccount: By account
+    byCurrency: By currency
+    everyAccount: Balances by currency cover every account. Clear the account filter to see them.
+    none: No accounts in this selection.
+  habits:
+    spendingDays: Spending days
+  cashFlow:
+    label: Months of {{year}}
+    empty: No income or expenses in this period.
+  summary:
+    gap: No operations after {{last}}. The charts show {{from}} to {{last}}.
+    gapEmpty: No operations after {{last}}, so this period has none.
+    topExpenses: Top expenses
+    topIncome: Top income
+    accounts: Accounts
+    allCategories: All categories →
+    allAccounts: All accounts →
   expenses: Expenses
   income: Income
   period: Period
@@ -327,11 +352,15 @@ statistics:
   pickMonth: '{{month}}, pick another month'
   previousYear: Previous year
   nextYear: Next year
-  wholeYear: All of {{year}}
-  thisYear: This year
+  pickYear: '{{year}}, pick another year'
+  periodKind: Period type
+  month: Month
+  year: Year
   allTime: All time
+  accountsLabel: Accounts
+  accountsPicked_one: '{{count}} account'
+  accountsPicked_other: '{{count}} accounts'
   currency: Currency
-  shownIn: Shown in
   path: Category path
   allExpenses: All expenses
   allIncome: All income
@@ -340,7 +369,6 @@ statistics:
   noIncome: No income in this period
 
 charts:
-  account: Account
   allAccounts: All accounts
   archivedAccount: '{{name}} (archived)'
   range: Range
@@ -373,6 +401,7 @@ charts:
 heatmap:
   title: Daily spending
   label: Daily activity
+  yearLabel: Daily activity in {{year}}
   spent: spent
   spentLabel: Spent
   net: net
@@ -414,6 +443,7 @@ heatmap:
     NET: '{{date}} · net {{amount}}'
     nothing: '{{date}} · nothing recorded'
     future: '{{date}} · not yet'
+    outside: '{{date}} · outside the period'
 
 preferences:
   title: Preferences

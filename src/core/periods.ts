@@ -18,6 +18,19 @@ export function parsePeriod(value: string | null, today: string): Period {
     : { kind: 'month', month: current }
 }
 
+// The Month · Year · All time switch: a month becomes its year; a year becomes its last month, or this month in this
+// year; all time becomes this month or this year
+export function switchPeriodKind(period: Period, kind: Period['kind'], today: string): Period {
+  if (period.kind === kind) return period
+  if (kind === 'all') return { kind: 'all' }
+  if (kind === 'year') {
+    return { kind: 'year', year: period.kind === 'month' ? period.month.slice(0, 4) : today.slice(0, 4) }
+  }
+  const current = today.slice(0, 7)
+  const last = period.kind === 'year' ? `${period.year}-12` : current
+  return { kind: 'month', month: last < current ? last : current }
+}
+
 export const periodParam = (period: Period) =>
   period.kind === 'month' ? period.month : period.kind === 'year' ? period.year : period.kind
 

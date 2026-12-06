@@ -1,115 +1,92 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useParams, useSearchParams } from 'react-router'
-import { Panel } from '@/components/panel'
-import { CategoryBreakdown } from '@/components/category-breakdown'
-import { KindToggle } from '@/components/form-header'
+import { Navigate, NavLink, Outlet, useLocation, useParams } from 'react-router'
 import { PageHeader } from '@/components/page-header'
-import { Chips, PeriodPicker } from '@/components/period-bar'
-import type { CategoryKind } from '@/core/api'
-import { displayCurrency } from '@/core/currencies'
+import { Pending } from '@/components/panel'
+import { StatisticsFilters } from '@/components/statistics-filters'
 import { isoDate } from '@/core/dates'
-import { parsePeriod, periodParam, periodWindow } from '@/core/periods'
-import { useCurrencyTotals } from '@/hooks/use-accounts'
-import { useWorkspace } from '@/hooks/use-workspaces'
+import { fromChartsQuery, oldStatisticsTab } from '@/core/statistics-filters'
+import { useStatisticsFilters } from '@/hooks/use-statistics-filters'
 import { cn } from '@/lib/utils'
 
-// Each branch's column, and the URL parameter holding the level it is drilled into
-const BRANCHES: { kind: CategoryKind; param: string; title: 'statistics.expenses' | 'statistics.income' }[] =
-  [
-    { kind: 'EXPENSE', param: 'expense', title: 'statistics.expenses' },
-    { kind: 'INCOME', param: 'income', title: 'statistics.income' },
-  ]
+const TABS = [
+  { path: 'summary', label: 'statistics.tabs.summary' },
+  { path: 'categories', label: 'statistics.tabs.categories' },
+  { path: 'cash-flow', label: 'statistics.tabs.cashFlow' },
+  { path: 'accounts', label: 'statistics.tabs.accounts' },
+  { path: 'habits', label: 'statistics.tabs.habits' },
+] as const
 
-// The category breakdown (4.11): expenses beside income from `md`, one at a time behind a switch on a phone, as
-// the Categories page lays its branches out. Everything shown is in the URL — the phone's branch, period,
-// currency and each column's level — so Back goes up a level and a view can be linked.
-export function StatisticsPage() {
-  // WorkspaceLayout renders this page only for a workspace id it has found
-  const workspaceId = useParams().workspaceId!
-  const workspace = useWorkspace(workspaceId)!
+// One page over every statistic (4.23): each tab is a route of its own, and a tab's link carries the query string,
+// so the period, accounts and currency picked follow the reader from tab to tab
+export function StatisticsLayout() {
   const { t } = useTranslation()
-  const [today] = useState(() => isoDate(new Date()))
-  const [params, setParams] = useSearchParams()
+  const { pathname, search } = useLocation()
+  const { ready } = useStatisticsFilters()
+  const strip = useRef<HTMLElement>(null)
 
-  const kind: CategoryKind = params.get('kind') === 'INCOME' ? 'INCOME' : 'EXPENSE'
-  const period = parsePeriod(params.get('period'), today)
-  const window = periodWindow(period, today)
-  const held = useCurrencyTotals(workspaceId).data?.byCurrency.map((amount) => amount.currency) ?? []
-  const currency = displayCurrency(held, params.get('currency') ?? undefined, workspace.defaultCurrency)
-
-  // Drilling is a step Back undoes; the controls replace the entry, so Back leaves the page rather than
-  // replaying every tap
-  const update = (changes: Record<string, string | undefined>, push = false) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        for (const [key, value] of Object.entries(changes)) {
-          if (value === undefined) next.delete(key)
-          else next.set(key, value)
-        }
-        return next
-      },
-      { replace: !push },
-    )
+  // On a phone the tab shown may sit past the edge: centre it in the strip, scrolling the strip alone, never the page
+  useEffect(() => {
+    const nav = strip.current
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (nav && active) nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2
+  }, [pathname])
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t('sections.statistics')}
-        actions={
-          // A wide screen shows both branches, so there is nothing to switch
-          <div className="md:hidden">
-            <KindToggle
-              value={kind}
-              onChange={(next) => update({ kind: next === 'INCOME' ? 'INCOME' : undefined })}
-              kinds={BRANCHES.map((branch) => branch.kind)}
-            />
-          </div>
-        }
-      />
-
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-        <PeriodPicker
-          workspaceId={workspaceId}
-          period={period}
-          today={today}
-          onPick={(next) =>
-            update({
-              period:
-                next.kind === 'month' && next.month === today.slice(0, 7) ? undefined : periodParam(next),
-            })
-          }
-        />
-        {/* The currency every figure is converted into; each panel says what was converted */}
-        {held.length > 1 && (
-          <Chips
-            label={t('statistics.shownIn')}
-            options={held.map((code) => ({ value: code, label: code }))}
-            value={currency}
-            onPick={(value) => update({ currency: value })}
-          />
-        )}
-      </div>
-
-      <div className="grid items-start gap-4 md:grid-cols-2">
-        {BRANCHES.map((branch) => (
-          <Panel
-            key={branch.kind}
-            title={t(branch.title)}
-            className={cn('min-w-0', branch.kind !== kind && 'hidden md:flex')}
+      <PageHeader title={t('sections.statistics')} />
+      <StatisticsFilters />
+      {/* Five tabs outgrow a phone: the strip is swiped sideways, its scrollbar hidden as a native tab strip's is */}
+      <nav
+        ref={strip}
+        aria-label={t('statistics.tabs.label')}
+        // The hairline is an inset shadow the active underline covers: a border would need the tabs pulled 1 px over
+        // it, and with overflow-x the strip would then scroll vertically by that pixel
+        className="relative -mx-4 flex overflow-x-auto px-4 shadow-[inset_0_-1px_0_var(--color-border)] [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
+      >
+        {TABS.map((tab) => (
+          <NavLink
+            key={tab.path}
+            to={{ pathname: tab.path, search }}
+            className={({ isActive }) =>
+              cn(
+                'flex min-h-11 shrink-0 items-center border-b-3 px-3 text-sm whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset',
+                isActive
+                  ? 'border-(--ws) font-bold text-foreground'
+                  : 'border-transparent font-semibold text-muted-foreground hover:text-foreground',
+              )
+            }
           >
-            <CategoryBreakdown
-              workspaceId={workspaceId}
-              kind={branch.kind}
-              currency={currency}
-              window={window}
-              categoryId={params.get(branch.param) ?? undefined}
-              onOpen={(id) => update({ [branch.param]: id }, true)}
-            />
-          </Panel>
+            {t(tab.label)}
+          </NavLink>
         ))}
-      </div>
+      </nav>
+      {/* A tab asks for its figures once the filters know which currencies the selection holds */}
+      {ready ? <Outlet /> : <Pending>{t('common.loading')}</Pending>}
     </div>
+  )
+}
+
+// `/statistics` itself: Summary, or Categories for an old address of the breakdown it used to be. Rendered rather than
+// a loader's redirect, which would overtake the shell's sign-in check (router.tsx), and keeping the query, which
+// carries the filters.
+export function ToStatisticsTab() {
+  const { workspaceId } = useParams()
+  const { search } = useLocation()
+  return (
+    <Navigate to={{ pathname: `/w/${workspaceId}/statistics/${oldStatisticsTab(search)}`, search }} replace />
+  )
+}
+
+// The old Charts page, now the Summary tab: its query translated, so a bookmark shows what it showed
+export function FromCharts() {
+  const { workspaceId } = useParams()
+  const { search } = useLocation()
+  const [today] = useState(() => isoDate(new Date()))
+  return (
+    <Navigate
+      to={{ pathname: `/w/${workspaceId}/statistics/summary`, search: fromChartsQuery(search, today) }}
+      replace
+    />
   )
 }

@@ -10,14 +10,28 @@ export function useCategoryTotals(
   kind: CategoryKind,
   targetCurrency: string,
   window?: DateWindow,
+  // `accountIds`: the accounts picked, or every account when omitted or empty. `only`: the target currency's own
+  // operations alone, as the Statistics page shows one currency picked from its menu
+  { accountIds, only = false }: { accountIds?: string[]; only?: boolean } = {},
 ) {
   const { from, to } = window ?? {}
+  const accounts = accountIds?.length ? accountIds : undefined
   return useQuery({
-    queryKey: ['workspaces', workspaceId, 'category-totals', kind, from, to, targetCurrency],
+    queryKey: ['workspaces', workspaceId, 'category-totals', kind, from, to, accounts, only, targetCurrency],
     queryFn: async ({ signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/statistics/categories/totals', {
-          params: { path: { workspaceId }, query: { kind, targetCurrency, from, to } },
+          params: {
+            path: { workspaceId },
+            query: {
+              kind,
+              targetCurrency,
+              currency: only ? targetCurrency : undefined,
+              from,
+              to,
+              accountIds: accounts,
+            },
+          },
           signal,
         }),
       ),

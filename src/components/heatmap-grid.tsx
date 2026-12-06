@@ -22,8 +22,17 @@ const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
 // Arrow keys move a week sideways and a day up or down, as the grid lays them out
 const STEPS: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }
 
+// A day not come yet, or outside the figures: drawn, never picked
+const idle = (cell: HeatmapCell) => cell.future || cell.outside
+
+// A day's cell in this grid or in another year's grid of the same card, never one that cannot be picked
+const cellOf = (svg: SVGSVGElement | null, date: string) =>
+  svg
+    ?.closest('section')
+    ?.querySelector<SVGRectElement>(`rect[role="gridcell"][data-date="${date}"]:not([aria-disabled])`)
+
 function fillOf(cell: HeatmapCell, mode: HeatmapMode) {
-  if (cell.future) return { fill: 'none' }
+  if (idle(cell)) return { fill: 'none' }
   if (cell.level === 0) return { fill: 'var(--muted)' }
   const colour = mode !== 'NET' ? 'var(--ws)' : cell.level > 0 ? 'var(--positive)' : 'var(--negative)'
   return { fill: colour, fillOpacity: OPACITY[Math.abs(cell.level) - 1] }
@@ -38,6 +47,7 @@ export function HeatmapGrid({
   selected,
   today,
   onSelect,
+  label,
 }: {
   layout: HeatmapLayout
   mode: HeatmapMode
@@ -45,12 +55,14 @@ export function HeatmapGrid({
   selected: string | undefined
   today: string
   onSelect: (date: string) => void
+  // One grid of several, such as a year of the whole history
+  label?: string
 }) {
   const { t } = useTranslation()
   const scroller = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
   const cells = useMemo(
-    () => new Map(layout.weeks.flat().flatMap((cell) => (cell && !cell.future ? [[cell.date, cell]] : []))),
+    () => new Map(layout.weeks.flat().flatMap((cell) => (cell && !idle(cell) ? [[cell.date, cell]] : []))),
     [layout],
   )
   const width = LEFT + layout.weeks.length * PITCH
@@ -66,6 +78,7 @@ export function HeatmapGrid({
   const labelOf = (cell: HeatmapCell) => {
     const date = formatFeedDay(cell.date)
     if (cell.future) return t('heatmap.cell.future', { date })
+    if (cell.outside) return t('heatmap.cell.outside', { date })
     if (!cell.day) return t('heatmap.cell.nothing', { date })
     if (mode === 'TRANSACTIONS') return t('heatmap.cell.TRANSACTIONS', { date, count: cell.day.count })
     const value = valueOf(cell.day, mode)
@@ -73,30 +86,35 @@ export function HeatmapGrid({
     return t(mode === 'SPENDING' ? 'heatmap.cell.SPENDING' : 'heatmap.cell.NET', { date, amount })
   }
 
+  // From the selection, or with it in another year's grid from the cell Tab reached; a step past this grid's edge goes
+  // on into the next year's
   const onKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
     const step = STEPS[event.key]
-    if (!step || !selected) return
-    const next = cells.get(addDays(selected, step))
-    if (!next) return
+    const from =
+      selected && cells.has(selected) ? selected : (event.target as Element).getAttribute('data-date')
+    if (!step || !from) return
+    const date = addDays(from, step)
+    if (!cells.has(date) && !cellOf(svg.current, date)) return
     event.preventDefault()
-    onSelect(next.date)
+    onSelect(date)
   }
 
-  // Focus follows the selection, once the keyboard is already in the grid
+  // Focus follows the selection, once the keyboard is already in the grid, into another year's grid if it went there
   useEffect(() => {
     if (!svg.current?.contains(document.activeElement) || !selected) return
-    svg.current.querySelector<SVGRectElement>(`[data-date="${selected}"]`)?.focus()
+    cellOf(svg.current, selected)?.focus()
   }, [selected])
 
-  // The one cell reachable by Tab: the selected day, else today, else the newest day shown
-  const focusable = selected ?? (cells.has(today) ? today : [...cells.keys()].at(-1))
+  // The one cell reachable by Tab: the selected day, else today, else the newest day shown; in each of several grids
+  const focusable =
+    selected && cells.has(selected) ? selected : cells.has(today) ? today : [...cells.keys()].at(-1)
 
   return (
     <div ref={scroller} className="overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
       <svg
         ref={svg}
         role="grid"
-        aria-label={t('heatmap.label')}
+        aria-label={label ?? t('heatmap.label')}
         viewBox={`0 0 ${width} ${height}`}
         // A phone draws the cells at full size and scrolls; from md the grid shrinks to fit its card, cells down to
         // about 10 px, scrolling only below that
@@ -145,7 +163,7 @@ export function HeatmapGrid({
                   data-date={cell.date}
                   aria-label={labelOf(cell)}
                   aria-selected={cell.date === selected}
-                  aria-disabled={cell.future || undefined}
+                  aria-disabled={idle(cell) || undefined}
                   tabIndex={cell.date === focusable ? 0 : -1}
                   x={LEFT + column * PITCH}
                   y={TOP + row * PITCH}
@@ -158,13 +176,13 @@ export function HeatmapGrid({
                       ? 'var(--foreground)'
                       : marked
                         ? 'var(--muted-foreground)'
-                        : cell.future
+                        : idle(cell)
                           ? 'var(--border)'
                           : 'none'
                   }
                   strokeWidth={cell.date === selected ? 2 : 1}
-                  className={cell.future ? undefined : 'cursor-pointer outline-none'}
-                  onClick={cell.future ? undefined : () => onSelect(cell.date)}
+                  className={idle(cell) ? undefined : 'cursor-pointer outline-none'}
+                  onClick={idle(cell) ? undefined : () => onSelect(cell.date)}
                 >
                   <title>{labelOf(cell)}</title>
                 </rect>

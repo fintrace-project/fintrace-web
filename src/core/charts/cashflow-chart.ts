@@ -21,7 +21,7 @@ const PARTIAL = { itemStyle: { opacity: 0.4 } }
 // A bar stands in the middle of its bucket, so a month's spans the month on the shared time axis
 const middle = ({ start, last }: CashflowPoint) => (ts(start) + localDate(addDays(last, 1)).getTime()) / 2
 
-// One currency's income as bars up and its expense as bars down, a pair per bucket
+// One currency's income as bars up and its expense as bars down, a pair per bucket, Core's net as a line over them
 export class CashflowChart extends TimeChart<CashflowPoint> {
   protected body(points: CashflowPoint[]): ChartBody {
     const { colours } = this.options
@@ -54,6 +54,16 @@ export class CashflowChart extends TimeChart<CashflowPoint> {
             ...(point.partial && PARTIAL),
           })),
           itemStyle: { color: colours.negative },
+        },
+        {
+          type: 'line',
+          name: t('charts.cashflow.net'),
+          // A partial month's net faded as its bars are, never read as complete
+          data: points.map((point) => ({ value: [middle(point), point.net], ...(point.partial && PARTIAL) })),
+          symbol: 'circle',
+          symbolSize: 5,
+          lineStyle: { color: colours.ink, width: 2 },
+          itemStyle: { color: colours.ink },
         },
       ],
     }

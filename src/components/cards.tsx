@@ -131,7 +131,7 @@ function MonthCard({ workspaceId, currency }: { workspaceId: string; currency: s
         </div>
       )}
       <Link
-        to={`/w/${workspaceId}/statistics`}
+        to={`/w/${workspaceId}/statistics/categories`}
         className="mt-auto flex min-h-11 items-center self-start border-t pt-2 text-caption font-bold md:min-h-9"
       >
         {t('totals.allCategories')}

@@ -17,8 +17,8 @@ import { useCategoryTotals } from '@/hooks/use-category-totals'
 import { accentColour } from '@/lib/accent'
 import { cn } from '@/lib/utils'
 
-// One level of a branch's breakdown over a period, every currency converted into one (4.13c): its total, the bar
-// and a row per category, and under them what was converted and what was left out.
+// One level of a branch's breakdown over a period, every currency converted into one (4.13c), or with `only` that
+// currency's own: its total, the bar and a row per category, and under them what was converted and what was left out.
 // With onOpen a category with subcategories opens one level down and a breadcrumb leads back; without it the
 // breakdown stays at the top level.
 export function CategoryBreakdown({
@@ -26,6 +26,8 @@ export function CategoryBreakdown({
   kind,
   currency,
   window,
+  accountIds,
+  only = false,
   categoryId,
   onOpen,
 }: {
@@ -33,11 +35,14 @@ export function CategoryBreakdown({
   kind: CategoryKind
   currency: string
   window?: DateWindow
+  accountIds?: string[]
+  // The currency's own operations alone, nothing converted into it
+  only?: boolean
   categoryId?: string
   onOpen?: (categoryId: string | undefined) => void
 }) {
   const { t } = useTranslation()
-  const totals = useCategoryTotals(workspaceId, kind, currency, window).data
+  const totals = useCategoryTotals(workspaceId, kind, currency, window, { accountIds, only }).data
   const categories = useCategories(workspaceId).data
   const income = kind === 'INCOME'
   // Nothing converted on the branch's root means nothing converted anywhere in it: the currency's own accounts then

@@ -1,9 +1,9 @@
-import { ChartLine, ChartPie, LayoutDashboard, List, Tags, Wallet, type LucideIcon } from 'lucide-react'
+import { ChartPie, LayoutDashboard, List, Tags, Wallet, type LucideIcon } from 'lucide-react'
 
 export interface Section {
   to: string
   // Its name, under sections in en.yml
-  key: 'overview' | 'accounts' | 'categories' | 'operations' | 'statistics' | 'charts'
+  key: 'overview' | 'accounts' | 'categories' | 'operations' | 'statistics'
   icon: LucideIcon
   // In the tab bar only: from `md` up the overview holds the feed itself
   phoneOnly?: true
@@ -20,7 +20,6 @@ export const workspaceSections = (workspaceId: string): Section[] => [
   { to: `/w/${workspaceId}/operations`, key: 'operations', icon: List, phoneOnly: true },
   { to: workspaceCategories(workspaceId), key: 'categories', icon: Tags, desktopOnly: true },
   { to: `/w/${workspaceId}/statistics`, key: 'statistics', icon: ChartPie },
-  { to: `/w/${workspaceId}/charts`, key: 'charts', icon: ChartLine },
 ]
 
 export const workspaceSettings = (workspaceId: string) => `/w/${workspaceId}/settings`

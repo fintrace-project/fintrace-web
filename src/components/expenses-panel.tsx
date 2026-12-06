@@ -40,7 +40,7 @@ export function ExpensesPanel({
       className={className}
       footer={
         <Link
-          to={`/w/${workspaceId}/charts`}
+          to={`/w/${workspaceId}/statistics/summary`}
           className="flex min-h-11 items-center px-1 text-caption font-bold"
         >
           {t('overview.allCharts')}

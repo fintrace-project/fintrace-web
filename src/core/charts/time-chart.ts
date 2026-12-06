@@ -6,6 +6,7 @@ import type { DateWindow } from './windows'
 // Read by the page from the design tokens, so the chart follows the workspace's accent and the theme
 export interface ChartColours {
   line: string
+  ink: string
   text: string
   grid: string
   positive: string

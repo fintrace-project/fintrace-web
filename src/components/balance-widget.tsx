@@ -117,38 +117,34 @@ function Headline({ total }: { total: CurrencyAmount | undefined }) {
 }
 
 // A currency's own total; when Core converted it, its share of the converted total drawn as the row's bar, and in
-// any currency but the target, the rate and what it is worth in the target
-function CurrencyRow({
+// any currency but the target, the rate and what it is worth in the target. With onPick the row is a button.
+export function CurrencyRow({
   currency,
   total,
   share,
   target,
-  active,
+  active = false,
   onPick,
 }: {
   currency: string
   total: number
   share: ConvertedAmount['byCurrency'][number] | undefined
   target: string | undefined
-  active: boolean
-  onPick: () => void
+  active?: boolean
+  onPick?: () => void
 }) {
   const { t } = useTranslation()
   const { whole, fraction } = splitMoney(total, currency)
   const ratio = share?.share
   const foreign = share && target && target !== currency ? { share, target } : undefined
   const rate = foreign?.share.rate != null ? formatInverseRate(foreign.share.rate) : undefined
+  const row = cn(
+    'relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-xl border bg-muted/50 px-2.5 py-2 text-left',
+    active ? 'border-(--ws)' : 'border-transparent',
+  )
 
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onPick}
-      className={cn(
-        'relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-xl border bg-muted/50 px-2.5 py-2 text-left transition-colors hover:bg-muted',
-        active ? 'border-(--ws)' : 'border-transparent',
-      )}
-    >
+  const content = (
+    <>
       {/* A negative share draws no bar and one above 1 a full one; the figure itself is announced below */}
       {ratio != null && (
         <span
@@ -200,6 +196,19 @@ function CurrencyRow({
           {t('totals.share', { share: formatPercent(ratio).replace('-', '−') })}
         </span>
       )}
+    </>
+  )
+
+  return onPick ? (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onPick}
+      className={cn(row, 'transition-colors hover:bg-muted')}
+    >
+      {content}
     </button>
+  ) : (
+    <div className={row}>{content}</div>
   )
 }

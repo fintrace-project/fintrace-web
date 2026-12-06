@@ -18,6 +18,7 @@ const OWN_LIMITS: Record<string, number> = { [ECHARTS]: 210_000 }
 // out is measured on the first load alone, which is stricter, so a forgotten one fails rather than passes.
 const SHELL = 'src/components/app-shell.tsx'
 const WORKSPACE = 'src/components/workspace-layout.tsx'
+const STATISTICS = 'src/pages/statistics.tsx'
 const INSIDE: Record<string, string[]> = {
   [WORKSPACE]: [SHELL],
   ...Object.fromEntries(
@@ -31,10 +32,15 @@ const INSIDE: Record<string, string[]> = {
       'account',
       'categories',
       'statistics',
-      'charts',
       'workspace-settings',
       'workspace-import',
     ].map((page) => [`src/pages/${page}.tsx`, [SHELL, WORKSPACE]]),
+  ),
+  ...Object.fromEntries(
+    ['summary', 'categories', 'cash-flow', 'accounts', 'habits'].map((tab) => [
+      `src/pages/statistics/${tab}.tsx`,
+      [SHELL, WORKSPACE, STATISTICS],
+    ]),
   ),
   // Opened from a page inside the workspace: over the layouts, and over what its importers load (below)
   'src/components/operation-form.tsx': [SHELL, WORKSPACE],
