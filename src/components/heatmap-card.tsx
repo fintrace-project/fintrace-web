@@ -23,7 +23,7 @@ import {
 import { useCashflowYears, useDailyCashflow, useHistoryCashflow } from '@/hooks/use-cashflow'
 import { cn } from '@/lib/utils'
 
-const MODES: HeatmapMode[] = ['SPENDING', 'TRANSACTIONS', 'NET']
+const MODES: HeatmapMode[] = ['SPENDING', 'INCOME', 'NET']
 const SHADES = [0.3, 0.5, 0.75, 1]
 
 const money = (amount: number, currency: string) => formatMoney(amount, currency).replace('-', '−')
@@ -207,19 +207,8 @@ function Headline({
   const { t } = useTranslation()
   const totals = cashflow?.totals
   const of = (amounts?: CurrencyAmounts) => figureOf(amounts, currency, fallback)
-  // Operations counted, not money summed: every currency's, unless the card shows one currency's own
-  const count = fallback
-    ? totals?.count.find((each) => each.currency === currency)?.count
-    : totals?.count.reduce((sum, each) => sum + each.count, 0)
-  const amount = of(mode === 'NET' ? totals?.net : totals?.expense)
+  const amount = of(mode === 'NET' ? totals?.net : mode === 'INCOME' ? totals?.income : totals?.expense)
 
-  if (mode === 'TRANSACTIONS') {
-    return (
-      <p className="text-2xl leading-none font-extrabold tracking-tight">
-        {count === undefined ? '—' : t('heatmap.transactions', { count })}
-      </p>
-    )
-  }
   if (amount === undefined) return <p className="text-2xl leading-none font-extrabold">—</p>
   const { whole, fraction } = splitMoney(amount, currency)
   const income = of(totals?.income)
@@ -231,10 +220,9 @@ function Headline({
     [totals?.income, totals?.expense].every((figure) =>
       figure?.byCurrency.every((each) => each.currency === currency),
     )
-  const ratio = ownFigures
-    ? (mode === 'NET' ? totals?.netRatio : totals?.expenseRatio)?.find((each) => each.currency === currency)
-        ?.ratio
-    : undefined
+  // Income is what both ratios are shares of, so it has none
+  const ratios = mode === 'NET' ? totals?.netRatio : mode === 'SPENDING' ? totals?.expenseRatio : undefined
+  const ratio = ownFigures ? ratios?.find((each) => each.currency === currency)?.ratio : undefined
   const share =
     ratio === undefined
       ? undefined
@@ -245,18 +233,18 @@ function Headline({
           : t('heatmap.kept', { percent: formatPercent(ratio) })
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      {/* Spending is money out, in the expense colour; net takes its sign's, and none at zero */}
+      {/* Spending is money out, in the expense colour; income and net take their sign's, and none at zero */}
       <p
         className={cn(
           'text-2xl leading-none font-extrabold tracking-tight',
           mode === 'SPENDING' || amount < 0 ? 'text-negative' : amount > 0 && 'text-positive',
         )}
       >
-        <span className="sr-only">{t(mode === 'NET' ? 'heatmap.netLabel' : 'heatmap.spentLabel')} </span>
+        <span className="sr-only">{t(`heatmap.figureLabel.${mode}`)} </span>
         {whole}
         <span className="text-lg opacity-60">{fraction}</span>
         <span className="ml-1.5 text-base font-bold text-muted-foreground" aria-hidden>
-          {t(mode === 'NET' ? 'heatmap.net' : 'heatmap.spent')}
+          {t(`heatmap.figure.${mode}`)}
         </span>
       </p>
       {/* What the net is the difference of, both Core's totals, signed by their side as the feeds sign them */}
@@ -453,7 +441,7 @@ function Legend({ mode }: { mode: HeatmapMode }) {
           muted,
           ...SHADES.map((o) => swatch(`+${o}`, 'var(--positive)', o)),
         ]
-      : [muted, ...SHADES.map((o) => swatch(`${o}`, 'var(--ws)', o))]
+      : [muted, ...SHADES.map((o) => swatch(`${o}`, mode === 'INCOME' ? 'var(--positive)' : 'var(--ws)', o))]
   return (
     <div aria-hidden className="-mt-2 flex items-center gap-1 self-end text-xs text-muted-foreground">
       <span className="mr-1">{t(mode === 'NET' ? 'heatmap.out' : 'heatmap.less')}</span>

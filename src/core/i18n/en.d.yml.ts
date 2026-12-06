@@ -434,10 +434,16 @@ declare const messages: {
     readonly title: "Daily spending"
     readonly label: "Daily activity"
     readonly yearLabel: "Daily activity in {{year}}"
-    readonly spent: "spent"
-    readonly spentLabel: "Spent"
-    readonly net: "net"
-    readonly netLabel: "Net"
+    readonly figure: {
+      readonly SPENDING: "spent"
+      readonly INCOME: "income"
+      readonly NET: "net"
+    }
+    readonly figureLabel: {
+      readonly SPENDING: "Spent"
+      readonly INCOME: "Income"
+      readonly NET: "Net"
+    }
     readonly transactions_one: "{{count}} transaction"
     readonly transactions_other: "{{count}} transactions"
     readonly scope: "{{from}} – {{to}} · {{currency}} accounts"
@@ -446,7 +452,7 @@ declare const messages: {
     readonly mode: "Show"
     readonly modes: {
       readonly SPENDING: "Spending"
-      readonly TRANSACTIONS: "Transactions"
+      readonly INCOME: "Income"
       readonly NET: "Net flow"
     }
     readonly period: "Period"
@@ -471,8 +477,7 @@ declare const messages: {
     readonly in: "In"
     readonly cell: {
       readonly SPENDING: "{{date}} · {{amount}} spent"
-      readonly TRANSACTIONS_one: "{{date}} · {{count}} transaction"
-      readonly TRANSACTIONS_other: "{{date}} · {{count}} transactions"
+      readonly INCOME: "{{date}} · {{amount}} income"
       readonly NET: "{{date}} · net {{amount}}"
       readonly nothing: "{{date}} · nothing recorded"
       readonly future: "{{date}} · not yet"

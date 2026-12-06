@@ -24,8 +24,8 @@ export function heatmapWindow(period: HeatmapPeriod, today: string): DateWindow 
 export const yearsOf = (yearly: Cashflow): number[] =>
   yearly.buckets.map((bucket) => Number(bucket.start.slice(0, 4))).reverse()
 
-// What a cell's colour stands for: the day's expense, its operations, or its net (signed, two hues)
-export type HeatmapMode = 'SPENDING' | 'TRANSACTIONS' | 'NET'
+// What a cell's colour stands for: the day's expense, its income, or its net (signed, two hues)
+export type HeatmapMode = 'SPENDING' | 'INCOME' | 'NET'
 
 export interface HeatmapCell {
   date: string
@@ -47,7 +47,7 @@ export interface HeatmapLayout {
 }
 
 export const valueOf = (day: CashflowPoint, mode: HeatmapMode) =>
-  mode === 'SPENDING' ? day.expense : mode === 'TRANSACTIONS' ? day.count : day.net
+  mode === 'SPENDING' ? day.expense : mode === 'INCOME' ? day.income : day.net
 
 // Cut points at the quarters of the sorted non-zero values: comparing and counting only, no figure computed, so a
 // single large day leaves the rest their own shades rather than paling them all

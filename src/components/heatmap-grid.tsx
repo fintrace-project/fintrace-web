@@ -34,7 +34,8 @@ const cellOf = (svg: SVGSVGElement | null, date: string) =>
 function fillOf(cell: HeatmapCell, mode: HeatmapMode) {
   if (idle(cell)) return { fill: 'none' }
   if (cell.level === 0) return { fill: 'var(--muted)' }
-  const colour = mode !== 'NET' ? 'var(--ws)' : cell.level > 0 ? 'var(--positive)' : 'var(--negative)'
+  // Income in the positive hue, so it never reads as spending's workspace colour
+  const colour = mode === 'SPENDING' ? 'var(--ws)' : cell.level > 0 ? 'var(--positive)' : 'var(--negative)'
   return { fill: colour, fillOpacity: OPACITY[Math.abs(cell.level) - 1] }
 }
 
@@ -80,10 +81,8 @@ export function HeatmapGrid({
     if (cell.future) return t('heatmap.cell.future', { date })
     if (cell.outside) return t('heatmap.cell.outside', { date })
     if (!cell.day) return t('heatmap.cell.nothing', { date })
-    if (mode === 'TRANSACTIONS') return t('heatmap.cell.TRANSACTIONS', { date, count: cell.day.count })
-    const value = valueOf(cell.day, mode)
-    const amount = formatMoney(value, currency).replace('-', '−')
-    return t(mode === 'SPENDING' ? 'heatmap.cell.SPENDING' : 'heatmap.cell.NET', { date, amount })
+    const amount = formatMoney(valueOf(cell.day, mode), currency).replace('-', '−')
+    return t(`heatmap.cell.${mode}`, { date, amount })
   }
 
   // From the selection, or with it in another year's grid from the cell Tab reached; a step past this grid's edge goes

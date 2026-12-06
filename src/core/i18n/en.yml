@@ -409,10 +409,14 @@ heatmap:
   title: Daily spending
   label: Daily activity
   yearLabel: Daily activity in {{year}}
-  spent: spent
-  spentLabel: Spent
-  net: net
-  netLabel: Net
+  figure:
+    SPENDING: spent
+    INCOME: income
+    NET: net
+  figureLabel:
+    SPENDING: Spent
+    INCOME: Income
+    NET: Net
   transactions_one: '{{count}} transaction'
   transactions_other: '{{count}} transactions'
   scope: '{{from}} – {{to}} · {{currency}} accounts'
@@ -421,7 +425,7 @@ heatmap:
   mode: Show
   modes:
     SPENDING: Spending
-    TRANSACTIONS: Transactions
+    INCOME: Income
     NET: Net flow
   period: Period
   lastYear: Last 12 months
@@ -445,8 +449,7 @@ heatmap:
   in: In
   cell:
     SPENDING: '{{date}} · {{amount}} spent'
-    TRANSACTIONS_one: '{{date}} · {{count}} transaction'
-    TRANSACTIONS_other: '{{date}} · {{count}} transactions'
+    INCOME: '{{date}} · {{amount}} income'
     NET: '{{date}} · net {{amount}}'
     nothing: '{{date}} · nothing recorded'
     future: '{{date}} · not yet'
