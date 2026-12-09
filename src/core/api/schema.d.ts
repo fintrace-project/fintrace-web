@@ -257,6 +257,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/statistics/weekdays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Spending by weekday */
+        get: operations["getWeekdays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/statistics/categories/totals": {
         parameters: {
             query?: never;
@@ -469,6 +486,8 @@ export interface components {
             updatedAt: string;
             /** Format: date-time */
             deletedAt?: string | null;
+            /** Format: date-time */
+            touchedAt?: string | null;
         };
         /** @enum {string} */
         WorkspaceStatus: "NEW" | "IMPORTING" | "ACTIVE" | "ARCHIVED" | "DELETED";
@@ -563,6 +582,8 @@ export interface components {
             icon?: string | null;
             /** Format: date-time */
             recordedAt: string;
+            /** Format: date-time */
+            touchedAt?: string | null;
         };
         /** @enum {string} */
         CategorySystemCode: "INCOME_ROOT" | "INCOME_OTHERS" | "EXPENSE_ROOT" | "EXPENSE_OTHERS";
@@ -581,6 +602,8 @@ export interface components {
             icon?: string | null;
             /** Format: date-time */
             recordedAt: string;
+            /** Format: date-time */
+            touchedAt?: string | null;
         };
         CreateWorkspaceRequest: {
             workspaceName: string;
@@ -771,6 +794,56 @@ export interface components {
         ListResponseWorkspaceResponse: {
             items: components["schemas"]["WorkspaceResponse"][];
         };
+        ConvertedAmountResponse: {
+            currency: string;
+            total: number;
+            coveredCurrencies: string[];
+            /** Format: date */
+            ratesAsOf: string;
+            byCurrency: components["schemas"]["ConvertedCurrencyResponse"][];
+            change?: number | null;
+            changeRatio?: number | null;
+            ratio?: number | null;
+        };
+        ConvertedCurrencyResponse: {
+            currency: string;
+            rate?: number | null;
+            total: number;
+            share?: number | null;
+        };
+        CurrencyAmountResponse: {
+            currency: string;
+            total: number;
+            change?: number | null;
+            changeRatio?: number | null;
+            ratio?: number | null;
+        };
+        CurrencyAmountsResponse: {
+            byCurrency: components["schemas"]["CurrencyAmountResponse"][];
+            converted?: components["schemas"]["ConvertedAmountResponse"] | null;
+        };
+        /** @enum {string} */
+        DayOfWeek: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+        WeekdayDayResponse: {
+            /** Format: date */
+            date: string;
+            weekday: components["schemas"]["DayOfWeek"];
+            expense: components["schemas"]["CurrencyAmountsResponse"];
+        };
+        WeekdayResponse: {
+            weekday: components["schemas"]["DayOfWeek"];
+            /** Format: int32 */
+            days: number;
+            average: components["schemas"]["CurrencyAmountsResponse"];
+        };
+        WeekdaysResponse: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            weekdays: components["schemas"]["WeekdayResponse"][];
+            day?: components["schemas"]["WeekdayDayResponse"] | null;
+        };
         CategoryTotalResponse: {
             /** Format: uuid */
             categoryId: string;
@@ -786,28 +859,6 @@ export interface components {
             to: string;
             kind: components["schemas"]["CategoryKind"];
             rows: components["schemas"]["CategoryTotalResponse"][];
-        };
-        ConvertedAmountResponse: {
-            currency: string;
-            total: number;
-            coveredCurrencies: string[];
-            /** Format: date */
-            ratesAsOf: string;
-            byCurrency: components["schemas"]["ConvertedCurrencyResponse"][];
-        };
-        ConvertedCurrencyResponse: {
-            currency: string;
-            rate?: number | null;
-            total: number;
-            share?: number | null;
-        };
-        CurrencyAmountResponse: {
-            currency: string;
-            total: number;
-        };
-        CurrencyAmountsResponse: {
-            byCurrency: components["schemas"]["CurrencyAmountResponse"][];
-            converted?: components["schemas"]["ConvertedAmountResponse"] | null;
         };
         TopCategoriesResponse: {
             /** Format: date */
@@ -2632,6 +2683,67 @@ export interface operations {
             };
         };
     };
+    getWeekdays: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                accountIds?: string[];
+                includeArchived?: boolean;
+                targetCurrency?: string;
+                day?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Seven rows, Monday first: each weekday's average spending up to today, quiet days at zero, and its ratio to the daily mean; with `day`, that day's spending against its weekday's average */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeekdaysResponse"];
+                };
+            };
+            /** @description `from` after `to`, `day` outside the period or after today, an unknown `targetCurrency`, or an `accountIds` not in this workspace */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CoreProblem"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authorized */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such workspace for this caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CoreProblem"];
+                };
+            };
+        };
+    };
     getCategoryTotals: {
         parameters: {
             query: {
@@ -2774,6 +2886,7 @@ export interface operations {
                 to?: string;
                 accountIds?: string[];
                 includeArchived?: boolean;
+                includeTransfers?: boolean;
                 targetCurrency?: string;
             };
             header?: never;
@@ -2892,6 +3005,7 @@ export interface operations {
         parameters: {
             query?: {
                 asOf?: string;
+                since?: string;
                 includeArchived?: boolean;
                 targetCurrency?: string;
             };
@@ -2912,7 +3026,7 @@ export interface operations {
                     "*/*": components["schemas"]["BalancesByCurrenciesResponse"];
                 };
             };
-            /** @description Malformed `asOf` or `includeArchived`, or an unknown `targetCurrency` */
+            /** @description Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or an unknown `targetCurrency` */
             400: {
                 headers: {
                     [name: string]: unknown;

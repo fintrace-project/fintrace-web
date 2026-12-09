@@ -6,7 +6,7 @@
   "engines": {
     "node": ">=22.18"
   },
-  "coreApiVersion": "0.0.10",
+  "coreApiVersion": "0.0.11-rc1",
   "scripts": {
     "generate:api": "node scripts/generate-api.ts",
     "generate:messages": "node scripts/generate-messages.ts",
