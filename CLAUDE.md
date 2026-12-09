@@ -104,7 +104,9 @@ docker stop fw-prod
 ```
 
 The Playwright image's version follows `@playwright/test` in `package.json`. Only checks with no
-backend live here (`perf/`); flows through the running stack live in `fintrace-tests` (§3.6).
+backend live here (`perf/`); flows through the running stack live in `fintrace-tests` (§3.6), run by the
+workspace's `run-web-ui-tests.sh` — `--spec heatmap` for one spec file (repeatable), `--no-logout` to keep the
+session.
 
 **The dev loop is the BFF's origin**: from the workspace root, `./run-local.sh core bff web -d`
 builds the `Dockerfile`'s `dev` stage — Vite over this working tree — and serves the app at
