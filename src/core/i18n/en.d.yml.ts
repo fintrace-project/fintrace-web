@@ -359,6 +359,14 @@ declare const messages: {
     }
     readonly habits: {
       readonly spendingDays: "Spending days"
+      readonly weekdays: "Spending by weekday"
+      readonly weekdaysPeak: "{{weekday}} is your most expensive day: you spend {{percent}} more than on an average day."
+      readonly weekdaysScope: "Average per weekday · {{from}} – {{to}}"
+      readonly avgPerDay: "Avg per day {{amount}}"
+      readonly avgTag: "avg {{amount}}"
+      readonly weekdaysAbove: "Above daily average"
+      readonly weekdaysBelow: "Below"
+      readonly weekdaysEmpty: "No spending in this period."
     }
     readonly cashFlow: {
       readonly label: "Months of {{year}}"
@@ -467,6 +475,8 @@ declare const messages: {
     readonly selectedDay: "Selected day"
     readonly daySpent: "Spent"
     readonly dayIncome: "Income"
+    readonly againstAverage: "<change>{{percent}}</change> vs your average {{weekday}}"
+    readonly atAverage: "Same as your average {{weekday}}"
     readonly ofIncome: "{{percent}} of income"
     readonly kept: "{{percent}} of income saved"
     readonly overspent: "{{percent}} of income overspent"

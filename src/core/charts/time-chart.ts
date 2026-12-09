@@ -11,6 +11,8 @@ export interface ChartColours {
   grid: string
   positive: string
   negative: string
+  // The card the chart sits on
+  surface: string
 }
 
 export interface TimeChartOptions {

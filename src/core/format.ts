@@ -61,6 +61,15 @@ const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFrac
 // "42%", for one of Core's ratios (0.4200); Intl scales it, the client computes nothing
 export const formatPercent = (ratio: number) => percent.format(ratio)
 
+const signedPercent = new Intl.NumberFormat(undefined, {
+  style: 'percent',
+  maximumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+})
+
+// "+150%" or "−49%", a change; a difference that rounds to no percent has no sign
+export const formatSignedPercent = (ratio: number) => signedPercent.format(ratio).replace('-', '−')
+
 const shortDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 export const formatShortDate = (iso: string) => shortDate.format(new Date(`${iso.slice(0, 10)}T00:00`))
@@ -98,6 +107,23 @@ const shortDay = new Intl.DateTimeFormat(undefined, {
 
 // "Sat, 14 Jun 2025", where a day heads a strip of figures
 export const formatShortDay = (iso: string) => shortDay.format(new Date(`${iso.slice(0, 10)}T00:00`))
+
+const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' })
+
+// "Sat", for a date's weekday
+export const formatWeekday = (iso: string) => weekday.format(new Date(`${iso.slice(0, 10)}T00:00`))
+
+const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
+
+const dateOf = (day: string) => new Date(2024, 0, 1 + DAYS.indexOf(day))
+
+// "Sat", for Core's day of the week: 1 January 2024 was a Monday
+export const formatDayOfWeek = (day: string) => weekday.format(dateOf(day))
+
+const longWeekday = new Intl.DateTimeFormat(undefined, { weekday: 'long' })
+
+// "Saturday", for Core's day of the week
+export const formatLongDayOfWeek = (day: string) => longWeekday.format(dateOf(day))
 
 const pickerDay = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 const pickerDayOfYear = new Intl.DateTimeFormat(undefined, {
@@ -160,6 +186,18 @@ export function formatCompactMoney(amount: number, currency: string): string {
       roundingMode: 'trunc',
     })
     compactMoney.set(currency, format)
+  }
+  return format.format(amount).replace('-', '−')
+}
+
+const wholeMoney = new Map<string, Intl.NumberFormat>()
+
+// "€356" for 355.80: a figure on a chart, rounded to the whole unit, the full one a tap or a screen reader away
+export function formatWholeMoney(amount: number, currency: string): string {
+  let format = wholeMoney.get(currency)
+  if (!format) {
+    format = new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 })
+    wholeMoney.set(currency, format)
   }
   return format.format(amount).replace('-', '−')
 }

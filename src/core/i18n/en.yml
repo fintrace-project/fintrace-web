@@ -340,6 +340,14 @@ statistics:
     none: No accounts in this selection.
   habits:
     spendingDays: Spending days
+    weekdays: Spending by weekday
+    weekdaysPeak: '{{weekday}} is your most expensive day: you spend {{percent}} more than on an average day.'
+    weekdaysScope: 'Average per weekday · {{from}} – {{to}}'
+    avgPerDay: Avg per day {{amount}}
+    avgTag: avg {{amount}}
+    weekdaysAbove: Above daily average
+    weekdaysBelow: Below
+    weekdaysEmpty: No spending in this period.
   cashFlow:
     label: Months of {{year}}
     empty: No income or expenses in this period.
@@ -439,6 +447,8 @@ heatmap:
   selectedDay: Selected day
   daySpent: Spent
   dayIncome: Income
+  againstAverage: '<change>{{percent}}</change> vs your average {{weekday}}'
+  atAverage: Same as your average {{weekday}}
   ofIncome: '{{percent}} of income'
   kept: '{{percent}} of income saved'
   overspent: '{{percent}} of income overspent'

@@ -11,16 +11,26 @@ import { cashflowFigures, cashflowOf, convertedCashflowOf, coverageOf } from '@/
 import { ConvertedScope } from '@/components/converted-scope'
 import { convertedOthers } from '@/core/currencies'
 import { isoDate } from '@/core/dates'
-import { formatMoney, formatPercent, formatShortDate, formatShortDay, splitMoney } from '@/core/format'
+import {
+  formatMoney,
+  formatPercent,
+  formatShortDate,
+  formatShortDay,
+  formatSignedPercent,
+  formatWeekday,
+  splitMoney,
+} from '@/core/format'
 import {
   heatmapLayout,
   heatmapWindow,
   spendingFacts,
+  weekdayRatio,
   type HeatmapMode,
   type HeatmapPeriod,
   type SpendingFacts,
 } from '@/core/heatmap'
 import { useCashflowYears, useDailyCashflow, useHistoryCashflow } from '@/hooks/use-cashflow'
+import { useWeekdays } from '@/hooks/use-weekdays'
 import { cn } from '@/lib/utils'
 
 const MODES: HeatmapMode[] = ['SPENDING', 'INCOME', 'NET']
@@ -108,6 +118,13 @@ export function HeatmapCard({
   // A day picked in another period falls back to the newest day of this one
   const selected = picked && picked >= window.from && picked <= window.to ? picked : window.to
   const day = days.find((each) => each.start === selected)
+  // Asked once the totals are in, so all time's window starts at the history's first day rather than today
+  const weekdays = useWeekdays(workspaceId, window, currency, {
+    accountIds,
+    day: selected,
+    enabled: totals !== undefined,
+  })
+  const ratio = weekdayRatio(weekdays.data, currency, fallback)
 
   return (
     <section
@@ -175,7 +192,13 @@ export function HeatmapCard({
               </div>
             ))}
             <Legend mode={mode} />
-            <SelectedDay workspaceId={workspaceId} date={selected} day={day} currency={currency} />
+            <SelectedDay
+              workspaceId={workspaceId}
+              date={selected}
+              day={day}
+              ratio={ratio}
+              currency={currency}
+            />
             {/* One currency's own figures convert nothing, so leave nothing out */}
             {!only && <ChartCoverageNote figures={figures} fallback={currency} />}
             {/* The count is of operations, not money, so it takes in a currency the figures leave out */}
@@ -372,14 +395,33 @@ function SelectedDay({
   workspaceId,
   date,
   day,
+  ratio,
   currency,
 }: {
   workspaceId: string
   date: string
   day?: CashflowPoint
+  // Core's: the day's spending over its weekday's average
+  ratio?: number
   currency: string
 }) {
   const { t } = useTranslation()
+  // Spending under the average is good news, so green, and over it red
+  const comparison = (() => {
+    // A day with nothing spent says so in its figures already
+    if (ratio === undefined || ratio === 0) return undefined
+    const weekday = formatWeekday(date)
+    const percent = formatSignedPercent(ratio - 1)
+    // A difference that rounds to no percent reads as the average itself
+    if (percent === formatSignedPercent(0)) return t('heatmap.atAverage', { weekday })
+    return (
+      <Trans
+        i18nKey="heatmap.againstAverage"
+        values={{ percent, weekday }}
+        components={{ change: <b className={ratio < 1 ? 'text-positive' : 'text-negative'} /> }}
+      />
+    )
+  })()
 
   // A phone: the date with the income and the spending beside it, then the day's operations counted with the link.
   // From md, one line, the count and the link at its end.
@@ -396,15 +438,19 @@ function SelectedDay({
           {formatShortDay(date)}
         </span>
         {/* Signed and coloured by their side, as the feeds and the net flow show them, a zero muted but shown; the
-            labels are read only */}
+            labels are read only. The spending's comparison with its weekday follows it, wrapping under on a phone
+            where the line runs out. */}
         {day && (
-          <span className="flex items-baseline gap-3 md:gap-6">
+          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1 md:gap-x-6">
             <b className={cn(value, day.income ? 'text-positive' : 'text-muted-foreground')}>
               <span className="sr-only">{t('heatmap.dayIncome')} </span>+{money(day.income, currency)}
             </b>
-            <b className={cn(value, day.expense ? 'text-negative' : 'text-muted-foreground')}>
-              <span className="sr-only">{t('heatmap.daySpent')} </span>−{money(day.expense, currency)}
-            </b>
+            <span className="flex items-baseline gap-x-3">
+              <b className={cn(value, day.expense ? 'text-negative' : 'text-muted-foreground')}>
+                <span className="sr-only">{t('heatmap.daySpent')} </span>−{money(day.expense, currency)}
+              </b>
+              {comparison && <span className="text-muted-foreground">{comparison}</span>}
+            </span>
           </span>
         )}
       </span>

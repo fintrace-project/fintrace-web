@@ -1,10 +1,19 @@
-import type { Cashflow } from '@/core/api'
+import type { Cashflow, Weekdays } from '@/core/api'
 import { addDays, localDate } from '@/core/dates'
 import type { CashflowPoint } from '@/core/charts/cashflow-chart'
 import type { DateWindow } from '@/core/charts/windows'
 
 // "Last 12 months" or a calendar year (4.20), or a span such as the Statistics page's month
 export type HeatmapPeriod = 'LAST_YEAR' | number | DateWindow
+
+// Core's ratio of the selected day's spending to its weekday's average: converted, or the display currency's own
+export const weekdayRatio = (weekdays: Weekdays | undefined, currency: string, fallback: boolean) => {
+  const expense = weekdays?.day?.expense
+  const ratio = fallback
+    ? expense?.byCurrency.find((amount) => amount.currency === currency)?.ratio
+    : expense?.converted?.ratio
+  return ratio ?? undefined
+}
 
 // The days a period covers: a year back to today, or a calendar year or a span stopped at today, so no future day is
 // asked for
