@@ -26,6 +26,13 @@ export const peakWeekday = (bars: WeekdayBar[]) =>
     undefined,
   )
 
+// The weekday furthest below the daily mean, by Core's ratio; none when no weekday is below it
+export const lowWeekday = (bars: WeekdayBar[]) =>
+  bars.reduce<WeekdayBar | undefined>(
+    (low, bar) => (bar.ratio !== undefined && bar.ratio < Math.min(1, low?.ratio ?? 1) ? bar : low),
+    undefined,
+  )
+
 // Each weekday's average as the panel draws it; a weekday with no figure at zero
 export const weekdayBars = (weekdays: Weekdays, currency: string, fallback: boolean): WeekdayBar[] =>
   weekdays.weekdays.map(({ weekday, average }) => {

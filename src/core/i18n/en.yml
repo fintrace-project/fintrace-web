@@ -341,10 +341,12 @@ statistics:
   habits:
     spendingDays: Spending days
     weekdays: Spending by weekday
-    weekdaysPeak: '{{weekday}} is your most expensive day: you spend {{percent}} more than on an average day.'
+    weekdaysPeak: '<b>{{weekday}}</b> is your most expensive day: <b>{{percent}} more</b> than average.'
+    weekdaysLow: '<b>{{weekday}}</b> is your least expensive day: <b>{{percent}} less</b> than average.'
+    weekdaysLowNothing: '<b>{{weekday}}</b> is your least expensive day: <b>nothing spent</b>.'
     weekdaysScope: 'Average per weekday · {{from}} – {{to}}'
     avgPerDay: Avg per day {{amount}}
-    avgTag: avg {{amount}}
+    weekdaysMean: average
     weekdaysAbove: Above daily average
     weekdaysBelow: Below
     weekdaysEmpty: No spending in this period.

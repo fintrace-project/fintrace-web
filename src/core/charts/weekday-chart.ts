@@ -15,6 +15,7 @@ export class WeekdayChart {
   private readonly resize: ResizeObserver
   private readonly colours: ChartColours
   private readonly currency: string
+  private perDay?: number
 
   static load(): Promise<ChartEngine> {
     return import('./echarts')
@@ -24,11 +25,15 @@ export class WeekdayChart {
     this.colours = colours
     this.currency = currency
     this.chart = echarts.init(element)
-    this.resize = new ResizeObserver(() => this.chart.resize())
+    this.resize = new ResizeObserver(() => {
+      this.chart.resize()
+      this.placeMean()
+    })
     this.resize.observe(element)
   }
 
   setData(bars: WeekdayBar[], perDay?: number) {
+    this.perDay = perDay
     const { line, text, ink, surface, positive, negative } = this.colours
     const money = (amount: number) => formatWholeMoney(amount, this.currency)
     // Core's ratio to the mean, read as a change from it: 2.31 is +131%
@@ -43,7 +48,7 @@ export class WeekdayChart {
       {
         animation: false,
         // A strip on the left for the mean's figure, clear of Monday's bar
-        grid: { left: perDay === undefined ? 0 : 60, right: 0, top: 24, bottom: 0, containLabel: true },
+        grid: { left: perDay === undefined ? 0 : 44, right: 0, top: 24, bottom: 0, containLabel: true },
         xAxis: {
           type: 'category',
           data: bars.map((bar) => formatDayOfWeek(bar.weekday)),
@@ -92,16 +97,15 @@ export class WeekdayChart {
                 z: 1,
                 silent: true,
                 symbol: 'none',
-                // Plain text in the strip left of the bars, its baseline at the line's height so it reads as above it
+                // The figure alone, on the line where it runs through the strip
                 label: {
-                  position: 'start',
-                  verticalAlign: 'bottom',
-                  distance: 4,
+                  position: 'insideStartTop',
+                  distance: 2,
                   color: text,
                   fontSize: 10,
-                  formatter: () => t('statistics.habits.avgTag', { amount: money(perDay) }),
+                  formatter: () => money(perDay),
                 },
-                // Faded by its colour's alpha: an opacity here would fade the tag along with the line
+                // Faded by its colour's alpha: an opacity here would fade the figure along with the line
                 lineStyle: { type: 'dashed', color: withAlpha(text, 0.6), width: 1 },
                 data: [{ yAxis: perDay }],
               },
@@ -111,6 +115,28 @@ export class WeekdayChart {
       },
       { notMerge: true },
     )
+    this.placeMean()
+  }
+
+  // A mark line spans only the plot, so the mean's is redrawn edge to edge in pixels to run under the strip. Drawn
+  // twice in one place, as a line has one label: the figure above it, "average" below
+  private placeMean() {
+    if (this.perDay === undefined) return
+    const y = this.chart.convertToPixel({ yAxisIndex: 0 }, this.perDay)
+    const end = { x: this.chart.getWidth(), y }
+    const below = { position: 'insideStartBottom', formatter: () => t('statistics.habits.weekdaysMean') }
+    this.chart.setOption({
+      series: [
+        {
+          markLine: {
+            data: [
+              [{ x: 0, y }, end],
+              [{ x: 0, y, label: below }, end],
+            ],
+          },
+        },
+      ],
+    })
   }
 
   dispose() {

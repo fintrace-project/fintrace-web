@@ -842,6 +842,7 @@ export interface components {
             /** Format: date */
             to: string;
             weekdays: components["schemas"]["WeekdayResponse"][];
+            perDay: components["schemas"]["CurrencyAmountsResponse"];
             day?: components["schemas"]["WeekdayDayResponse"] | null;
         };
         CategoryTotalResponse: {
@@ -3131,6 +3132,10 @@ export interface operations {
                 to?: string;
                 /** @description `OPERATION` and `TRANSFER` only */
                 kinds?: components["schemas"]["FeedItemType"][];
+                /** @description Operations on these accounts and transfers touching any of them */
+                accountIds?: string[];
+                /** @description Operations in these categories or their subcategories; transfers have none */
+                categoryIds?: string[];
             };
             header?: never;
             path: {
@@ -3149,7 +3154,7 @@ export interface operations {
                     "*/*": components["schemas"]["PagedListResponseWorkspaceFeedItemDTO"];
                 };
             };
-            /** @description Malformed cursor, more than one cursor, `size` out of range, `from` not before `to`, or a kind this feed never has */
+            /** @description Malformed cursor, more than one cursor, `size` out of range, `from` not before `to`, a kind this feed never has, or an account or category not in this workspace */
             400: {
                 headers: {
                     [name: string]: unknown;

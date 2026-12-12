@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { ChartCoverageNote } from '@/components/coverage-note'
 import { LoadError } from '@/components/load-error'
 import { WeekdayChart } from '@/core/charts/weekday-chart'
@@ -11,8 +11,14 @@ import {
   formatShortDate,
   formatPercent,
 } from '@/core/format'
-import { peakWeekday, weekdayBars, weekdayFigure, weekdaysFallback, type WeekdayBar } from '@/core/weekdays'
-import { useCashflow } from '@/hooks/use-cashflow'
+import {
+  lowWeekday,
+  peakWeekday,
+  weekdayBars,
+  weekdayFigure,
+  weekdaysFallback,
+  type WeekdayBar,
+} from '@/core/weekdays'
 import { useWeekdays } from '@/hooks/use-weekdays'
 import { coloursOf } from '@/lib/chart-colours'
 
@@ -41,14 +47,9 @@ export function WeekdaysCard({
   )
   const empty = bars?.every((bar) => bar.average === 0)
   const peak = bars && peakWeekday(bars)
-  // Core's daily mean, which the weekdays' ratios are of (§11.4), asked over the very days the averages cover
-  const cashflow = useCashflow(
-    workspaceId,
-    { granularity: 'YEAR', from: data?.from, to: data?.to, accountIds, targetCurrency: currency },
-    data !== undefined,
-  )
-  const perDay =
-    cashflow.data && weekdayFigure(cashflow.data.totals.perDay.expense, currency, fallback)?.total
+  const low = bars && lowWeekday(bars)
+  // Core's daily mean, the base every weekday's ratio is of (§11.4)
+  const perDay = data && weekdayFigure(data.perDay, currency, fallback)?.total
 
   return (
     <section
@@ -57,13 +58,34 @@ export function WeekdaysCard({
     >
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-bold">{t('statistics.habits.weekdays')}</h2>
-        {peak?.ratio !== undefined && !empty && (
+        {!empty && peak?.ratio !== undefined && (
           <p className="text-sm">
-            {t('statistics.habits.weekdaysPeak', {
-              weekday: formatLongDayOfWeek(peak.weekday),
-              // Core's ratio to the daily mean read as how much higher: 1.3 is 30%
-              percent: formatPercent(peak.ratio - 1),
-            })}
+            <Trans
+              i18nKey="statistics.habits.weekdaysPeak"
+              values={{
+                weekday: formatLongDayOfWeek(peak.weekday),
+                // Core's ratio to the daily mean read as how much higher: 1.3 is 30%
+                percent: formatPercent(peak.ratio - 1),
+              }}
+              // In the marked bars' colour, so the sentence points at the tallest of them
+              components={{ b: <b className="font-bold text-(--ws)" /> }}
+            />
+          </p>
+        )}
+        {!empty && low?.ratio !== undefined && (
+          <p className="text-sm">
+            <Trans
+              i18nKey={
+                low.average === 0 ? 'statistics.habits.weekdaysLowNothing' : 'statistics.habits.weekdaysLow'
+              }
+              values={{
+                weekday: formatLongDayOfWeek(low.weekday),
+                // Read as how much lower: 0.48 is 52%
+                percent: formatPercent(1 - low.ratio),
+              }}
+              // In the colour the chart gives a change below the mean
+              components={{ b: <b className="font-bold text-positive" /> }}
+            />
           </p>
         )}
         {data && (
