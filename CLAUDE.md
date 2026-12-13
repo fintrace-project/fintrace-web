@@ -51,8 +51,9 @@ Adding a library outside this list needs the owner's agreement first.
   run's and a day's total in the feeds, summed from what is on screen (agreed 2026-11-05), the rate a
   transfer form's two typed amounts imply (agreed 2026-11-08), the balance a deleted anchor leaves —
   the current one less that anchor's difference, exact by §10.4 (agreed 2026-11-10), and the balance
-  widget's rate chip turning Core's rate round, so every currency reads as one unit of the target:
-  `1 € = 117.78` for RSD rather than `× 0.0085` (`formatInverseRate`, agreed 2026-12-05). Core computes every
+  widget's rate chip and the Statistics picker's rates line turning Core's rate round, so every currency reads
+  as one unit of the target: `1 € = 117.78` for RSD rather than `× 0.0085` (`formatInverseRate`, agreed
+  2026-12-05, the picker 2026-12-13). Core computes every
   other balance, total and conversion; the client formats what it receives. An operation's amount is a magnitude plus a `kind` on the
   wire — show the sign from the kind, never compute it into a figure.
 - **The API client is generated from Core's `openapi.json`, never hand-written.** Call Core through
