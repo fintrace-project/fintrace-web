@@ -33,12 +33,13 @@ import { useStatisticsFilters } from '@/hooks/use-statistics-filters'
 // filter bar's period and accounts
 export function SummaryTab() {
   const { t } = useTranslation()
-  const { workspaceId, today, window, accountIds, all, currency } = useStatisticsFilters()
+  const { workspaceId, today, window, accountIds, transfers, all, currency } = useStatisticsFilters()
 
   // The monthly series of the whole history fixes where all time begins; Core starts it at the first activity
   const history = useBalanceSeries(workspaceId, { granularity: 'MONTH', accountIds })
-  // Every month's operation counts, whatever the period, to tell where the operations stop
-  const months = useCashflow(workspaceId, { granularity: 'MONTH', accountIds })
+  // Every month's operation counts, whatever the period, to tell where the operations stop — an account's transfers
+  // among them when they count, or one fed only by transfers would read as having none
+  const months = useCashflow(workspaceId, { granularity: 'MONTH', accountIds, includeTransfers: transfers })
   const span =
     history.data && history.data.buckets.length > 0 ? { from: history.data.from, to: today } : undefined
   const shown = window ?? span
@@ -50,7 +51,7 @@ export function SummaryTab() {
   }
   const series = useBalanceSeries(workspaceId, request)
   // Without a `from`, Core starts the bars at the first income or expense, never an anchor or a transfer
-  const cashflow = useCashflow(workspaceId, request)
+  const cashflow = useCashflow(workspaceId, { ...request, includeTransfers: transfers })
   const error = history.error ?? months.error ?? series.error ?? cashflow.error
 
   return (
@@ -78,6 +79,7 @@ export function SummaryTab() {
           cashflow={cashflow.data}
           currency={currency}
           all={all}
+          transfers={transfers}
           today={today}
         />
       )}
@@ -137,6 +139,7 @@ function Figures({
   cashflow,
   currency,
   all,
+  transfers,
   today,
 }: {
   // The period, or for all time from the balance's first activity to today
@@ -146,6 +149,8 @@ function Figures({
   cashflow: Cashflow
   currency: string
   all: boolean
+  // The one picked account's transfers are in the figures
+  transfers: boolean
   today: string
 }) {
   const { t } = useTranslation()
@@ -157,6 +162,7 @@ function Figures({
   return (
     <>
       <PeriodSummary totals={cashflow.totals} currency={currency} converted={all} />
+      {transfers && <p className="-mt-3 text-xs text-muted-foreground">{t('statistics.transfersCounted')}</p>}
       {gap && <GapBanner gap={gap} />}
       {/* One time axis for both */}
       <div className="grid items-start gap-4 lg:grid-cols-2">

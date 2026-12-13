@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { isoDate } from '@/core/dates'
 import { parsePeriod, periodWindow } from '@/core/periods'
-import { parseAccountIds, statisticsCurrency } from '@/core/statistics-filters'
+import { countsTransfers, parseAccountIds, statisticsCurrency } from '@/core/statistics-filters'
 import { useAccounts, useCurrencyTotals } from '@/hooks/use-accounts'
 import { useWorkspace } from '@/hooks/use-workspaces'
 
@@ -74,6 +74,8 @@ export function useStatisticsFilters() {
     window,
     accounts,
     accountIds,
+    // Cashflow counts the one picked account's transfers
+    transfers: countsTransfers(accountIds),
     held,
     all,
     currency,

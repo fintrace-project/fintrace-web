@@ -29,6 +29,10 @@ export function parseAccountIds(value: string | null, known: string[] | undefine
 
 export const accountsParam = (ids: string[]) => (ids.length === 0 ? undefined : ids.join(','))
 
+// Whether cashflow counts the selection's transfers as its income and expenses: for exactly one account picked, its
+// transfers are money in and out of it; across several they only move it between pockets (§11.4)
+export const countsTransfers = (accountIds: string[]) => accountIds.length === 1
+
 // An old Charts address's query in the Statistics page's terms: its one `account` is the `accounts` picked, and with
 // no period it showed this year
 export function fromChartsQuery(search: string, today: string): string {

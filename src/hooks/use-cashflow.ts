@@ -13,7 +13,10 @@ import { heatmapWindow, yearsOf } from '@/core/heatmap'
 import type { BalanceSeriesRequest } from '@/hooks/use-balance-series'
 
 // Omitted, Core starts at the selection's first income or expense, never an anchor or a transfer (§11.4)
-export type CashflowRequest = BalanceSeriesRequest
+export interface CashflowRequest extends BalanceSeriesRequest {
+  // With exactly one account in `accountIds`, its transfers in count as income and out as expenses (§11.4)
+  includeTransfers?: boolean
+}
 
 // Income, expense, net and the operations per currency in each bucket, and the period's totals, all Core's.
 // Under the workspace's key, so every write refreshes it.
@@ -23,11 +26,24 @@ export function useCashflow(workspaceId: string, request: CashflowRequest, enabl
 
 function cashflowQuery(
   workspaceId: string,
-  { granularity, from, to, accountIds, targetCurrency }: CashflowRequest,
+  { granularity, from, to, accountIds, targetCurrency, includeTransfers }: CashflowRequest,
 ) {
   const accounts = accountIds?.length ? accountIds : undefined
+  // Sent only when asked for, so every other request stays as it was
+  const transfers = includeTransfers || undefined
   return queryOptions({
-    queryKey: ['workspaces', workspaceId, 'cashflow', granularity, from, to, accounts, targetCurrency],
+    // The target stays last: the placeholder below reads it there
+    queryKey: [
+      'workspaces',
+      workspaceId,
+      'cashflow',
+      granularity,
+      from,
+      to,
+      accounts,
+      transfers,
+      targetCurrency,
+    ],
     queryFn: async ({ signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/statistics/cashflow', {
@@ -39,6 +55,7 @@ function cashflowQuery(
               to,
               accountIds: accounts,
               targetCurrency,
+              includeTransfers: transfers,
             },
           },
           signal,

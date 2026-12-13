@@ -342,6 +342,7 @@ declare const messages: {
     readonly olderAnchor: "Older recorded balance"
   }
   readonly statistics: {
+    readonly transfersCounted: "Transfers counted as income and expenses"
     readonly tabs: {
       readonly label: "Statistics sections"
       readonly summary: "Summary"

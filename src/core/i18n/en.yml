@@ -325,6 +325,7 @@ feed:
   olderAnchor: Older recorded balance
 
 statistics:
+  transfersCounted: Transfers counted as income and expenses
   tabs:
     label: Statistics sections
     summary: Summary

@@ -15,13 +15,14 @@ import { cn } from '@/lib/utils'
 // under All, or one currency's own. The saved share per month waits for Core's ratios per bucket (4.23's follow-ups).
 export function CashFlowTab() {
   const { t } = useTranslation()
-  const { workspaceId, today, window, accountIds, all, currency } = useStatisticsFilters()
+  const { workspaceId, today, window, accountIds, transfers, all, currency } = useStatisticsFilters()
   // Without a `from`, Core starts at the first income or expense
   const cashflow = useCashflow(workspaceId, {
     granularity: 'MONTH',
     from: window?.from,
     to: window?.to,
     accountIds,
+    includeTransfers: transfers,
   })
   const months = useMemo(
     () =>
@@ -45,6 +46,7 @@ export function CashFlowTab() {
 
   return (
     <div className="flex flex-col gap-6">
+      {transfers && <p className="-mb-3 text-xs text-muted-foreground">{t('statistics.transfersCounted')}</p>}
       {yearsOf(months).map(({ year, months }) => (
         <section key={year} aria-labelledby={`cash-flow-${year}`} className="flex flex-col gap-3">
           <h2 id={`cash-flow-${year}`} className="text-base font-bold">
