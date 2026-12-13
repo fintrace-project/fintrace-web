@@ -8,7 +8,7 @@ import { useWorkspace } from '@/hooks/use-workspaces'
 
 // The Statistics page's filters, read from the address by the filter bar and by every tab, so a tab's link keeping
 // the query keeps them: `?period=` (this month when absent), `?accounts=` (every account when absent) and
-// `?currency=` (All when absent and several are held)
+// `?currency=`, what several currencies are converted into (the workspace's when absent)
 export function useStatisticsFilters() {
   // WorkspaceLayout renders the Statistics page only for a workspace id it has found
   const workspaceId = useParams().workspaceId!
@@ -38,16 +38,18 @@ export function useStatisticsFilters() {
   // and fetch every figure again; a failed read settles it as well, with what there is
   const settled = (query: { isSuccess: boolean; isError: boolean }) => query.isSuccess || query.isError
   const ready = settled(accountsQuery) && settled(totalsQuery)
+  // Every currency the workspace holds, each a target the figures can be shown in
+  const targets = useMemo(() => totals?.byCurrency.map((amount) => amount.currency) ?? [], [totals])
   const held = useMemo(() => {
-    const all = totals?.byCurrency.map((amount) => amount.currency) ?? []
-    if (accountIds.length === 0 || !accounts) return all
+    if (accountIds.length === 0 || !accounts) return targets
     const chosen = new Set(
       accounts.filter((account) => accountIds.includes(account.id)).map((a) => a.currency),
     )
-    return all.filter((currency) => chosen.has(currency))
-  }, [totals, accounts, accountIds])
+    return targets.filter((currency) => chosen.has(currency))
+  }, [targets, accounts, accountIds])
   const { all, currency } = statisticsCurrency(
     held,
+    targets,
     params.get('currency') ?? undefined,
     workspace.defaultCurrency,
   )
@@ -77,8 +79,12 @@ export function useStatisticsFilters() {
     // Cashflow counts the one picked account's transfers
     transfers: countsTransfers(accountIds),
     held,
+    targets,
     all,
     currency,
+    // `?currency=` as given, the picker's starting target
+    target: params.get('currency') ?? undefined,
+    defaultCurrency: workspace.defaultCurrency,
     params,
     update,
     ready,

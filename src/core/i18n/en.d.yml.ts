@@ -397,7 +397,6 @@ declare const messages: {
     readonly month: "Month"
     readonly year: "Year"
     readonly allTime: "All time"
-    readonly currency: "Currency"
     readonly path: "Category path"
     readonly allExpenses: "All expenses"
     readonly allIncome: "All income"
@@ -415,6 +414,14 @@ declare const messages: {
     readonly none: "None"
     readonly showArchived: "Show archived"
     readonly hideArchived: "Hide archived"
+    readonly currenciesAccounts: "{{currencies}} · {{accounts}}"
+    readonly accountsOf: "{{count}} of {{total}} accounts"
+    readonly currencyAccounts: "{{currency}} accounts"
+    readonly displayCurrency: "display currency"
+    readonly approx: "≈ {{amount}}"
+    readonly showTotalsIn: "Show totals in"
+    readonly reset: "Clear"
+    readonly rate: "1 {{symbol}} = {{rate}} {{currency}}"
     readonly apply: "Apply"
   }
   readonly charts: {
@@ -429,7 +436,6 @@ declare const messages: {
     }
     readonly balanceIn: "Balance in {{currency}}"
     readonly cashflowIn: "Income and expenses in {{currency}}"
-    readonly allCurrencies: "All currencies"
     readonly balanceInAll: "Balance in {{currency}} (all currencies)"
     readonly cashflowInAll: "Income and expenses in {{currency}} (all currencies)"
     readonly partlyCovered: "Partly converted: {{currencies}} not included in some periods"

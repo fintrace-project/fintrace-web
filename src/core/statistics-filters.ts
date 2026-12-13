@@ -1,6 +1,5 @@
 import type { Account } from '@/core/api'
 import type { DateWindow } from '@/core/charts/windows'
-import { ALL, displayCurrency } from '@/core/currencies'
 
 // The day balances are read at: the period's end, or today while it runs and for all time (undefined, Core's today)
 export const balancesAsOf = (window: DateWindow | undefined, today: string) =>
@@ -48,14 +47,18 @@ export function fromChartsQuery(search: string, today: string): string {
 export const oldStatisticsTab = (search: string) =>
   ['expense', 'income', 'kind'].some((key) => new URLSearchParams(search).has(key)) ? 'categories' : 'summary'
 
-// The currency menu's rule, the Charts page's (4.13b): with several currencies in the selection, All — every one
-// converted into the workspace's — unless one is picked, then that currency's own figures; with one, its own. A pick
-// the selection no longer holds is All again, so narrowing the accounts never quietly drops a currency's money.
+// The accounts picked decide the currencies: with several in the selection, every one converted into the target —
+// `?currency=`, any the workspace holds, else the workspace's own; with one, its own figures. A currency's figures
+// alone are picked by ticking its accounts alone.
 export function statisticsCurrency(
   held: string[],
+  targets: string[],
   picked: string | undefined,
   workspaceCurrency: string,
 ): { all: boolean; currency: string } {
-  const all = held.length > 1 && (picked === undefined || picked === ALL || !held.includes(picked))
-  return { all, currency: all ? workspaceCurrency : displayCurrency(held, picked, workspaceCurrency) }
+  if (held.length === 1) return { all: false, currency: held[0]! }
+  return {
+    all: held.length > 1,
+    currency: picked && targets.includes(picked) ? picked : workspaceCurrency,
+  }
 }

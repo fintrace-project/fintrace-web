@@ -48,6 +48,7 @@ export function SummaryTab() {
     from: window?.from,
     to: window?.to,
     accountIds,
+    targetCurrency: currency,
   }
   const series = useBalanceSeries(workspaceId, request)
   // Without a `from`, Core starts the bars at the first income or expense, never an anchor or a transfer

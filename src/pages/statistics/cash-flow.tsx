@@ -22,6 +22,7 @@ export function CashFlowTab() {
     from: window?.from,
     to: window?.to,
     accountIds,
+    targetCurrency: currency,
     includeTransfers: transfers,
   })
   const months = useMemo(
