@@ -6,9 +6,9 @@ import { bucketEnd, type DateWindow } from '@/core/charts/windows'
 import type { HeatmapPeriod } from '@/core/heatmap'
 import { useStatisticsFilters } from '@/hooks/use-statistics-filters'
 
-// The Statistics page's Habits tab: the overview's heatmap over the filter bar's period, accounts and currency — a
-// month's days, a calendar year's, or for all time every year's, a row each — and under it the spending by weekday
-// over the same period. Recurring payments wait for Core (4.23's follow-ups).
+// The Statistics page's Habits tab: the spending by weekday over the filter bar's period, accounts and currency, and
+// under it the overview's heatmap over the same — a month's days, a calendar year's, or for all time every year's, a
+// row each. Recurring payments wait for Core (4.23's follow-ups).
 export function HabitsTab() {
   const { t } = useTranslation()
   const { workspaceId, period, accountIds, all, currency } = useStatisticsFilters()
@@ -33,14 +33,6 @@ export function HabitsTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      <HeatmapCard
-        workspaceId={workspaceId}
-        currency={currency}
-        period={shown}
-        accountIds={accountIds}
-        only={!all}
-        title={t('statistics.habits.spendingDays')}
-      />
       {/* Seven bars read well at half the page; the other half is free for the next panel */}
       <div className="md:w-1/2">
         <WeekdaysCard
@@ -51,6 +43,14 @@ export function HabitsTab() {
           only={!all}
         />
       </div>
+      <HeatmapCard
+        workspaceId={workspaceId}
+        currency={currency}
+        period={shown}
+        accountIds={accountIds}
+        only={!all}
+        title={t('statistics.habits.spendingDays')}
+      />
     </div>
   )
 }
