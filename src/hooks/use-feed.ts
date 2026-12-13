@@ -19,9 +19,26 @@ const paging = {
   // Query refetches on by default (refetchOnWindowFocus), or opens the page
 }
 
-// A day's feed is a query of its own beside the whole one, under the workspace's key so every write refreshes it
-const workspaceFeedKey = (workspaceId: string, day?: string) =>
-  day ? ['workspaces', workspaceId, 'feed', day] : ['workspaces', workspaceId, 'feed']
+// What narrows the workspace's feed; an empty set is no filter (§10.5)
+export interface WorkspaceFeedFilter {
+  day?: string
+  accountIds?: string[]
+  categoryIds?: string[]
+}
+
+const narrowed = ({ day, accountIds, categoryIds }: WorkspaceFeedFilter) => ({
+  day,
+  accountIds: accountIds?.length ? accountIds : undefined,
+  categoryIds: categoryIds?.length ? categoryIds : undefined,
+})
+
+// A filtered feed is a query of its own beside the whole one, under the workspace's key so every write refreshes it
+function workspaceFeedKey(workspaceId: string, filter: WorkspaceFeedFilter) {
+  const { day, accountIds, categoryIds } = narrowed(filter)
+  return day || accountIds || categoryIds
+    ? ['workspaces', workspaceId, 'feed', day ?? null, accountIds ?? null, categoryIds ?? null]
+    : ['workspaces', workspaceId, 'feed']
+}
 const accountFeedKey = (workspaceId: string, accountId: string, at: string | undefined) => [
   'workspaces',
   workspaceId,
@@ -33,27 +50,32 @@ const accountFeedKey = (workspaceId: string, accountId: string, at: string | und
 
 // Back to the feed's first page. The window has dropped it by then, so this fetches it afresh rather
 // than walking every page in between.
-export function useResetFeed(workspaceId: string, accountId?: string, day?: string) {
+export function useResetFeed(workspaceId: string, accountId?: string, filter: WorkspaceFeedFilter = {}) {
   const queryClient = useQueryClient()
   const queryKey = accountId
     ? accountFeedKey(workspaceId, accountId, undefined)
-    : workspaceFeedKey(workspaceId, day)
+    : workspaceFeedKey(workspaceId, filter)
   return () => void queryClient.resetQueries({ queryKey, exact: true })
 }
 
 // With a day, that day's incomes and expenses alone: Core's window takes `from` and excludes `to`, so the next
-// midnight ends it; transfers are left out, as the heatmap that opens it counts none
-export function useWorkspaceFeed(workspaceId: string, day?: string) {
-  const filter = day
-    ? { from: `${day}T00:00:00`, to: `${addDays(day, 1)}T00:00:00`, kinds: ['OPERATION' as const] }
-    : {}
+// midnight ends it; transfers are left out, as the heatmap that opens it counts none. Accounts match an operation's
+// account or either leg of a transfer, categories their whole subtree (§10.5).
+export function useWorkspaceFeed(workspaceId: string, filter: WorkspaceFeedFilter = {}, enabled = true) {
+  const { day, accountIds, categoryIds } = narrowed(filter)
+  const query = {
+    ...(day && { from: `${day}T00:00:00`, to: `${addDays(day, 1)}T00:00:00`, kinds: ['OPERATION' as const] }),
+    accountIds,
+    categoryIds,
+  }
   return useInfiniteQuery({
     ...paging,
-    queryKey: workspaceFeedKey(workspaceId, day),
+    queryKey: workspaceFeedKey(workspaceId, filter),
+    enabled,
     queryFn: async ({ pageParam, signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/feed', {
-          params: { path: { workspaceId }, query: { ...filter, ...pageParam } },
+          params: { path: { workspaceId }, query: { ...query, ...pageParam } },
           signal,
         }),
       ),

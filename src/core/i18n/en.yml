@@ -401,6 +401,24 @@ filters:
   reset: Clear
   rate: '1 {{symbol}} = {{rate}} {{currency}}'
   apply: Apply
+  categories: Categories
+  allCategories: All categories
+  categoriesPicked_one: '{{count}} category'
+  categoriesPicked_other: '{{count}} categories'
+  archivedCategory: '{{name}} (archived)'
+  EXPENSE: Expenses
+  INCOME: Income
+  everyEXPENSE: All expenses
+  everyINCOME: All income
+  categoryKind: Category kind
+  searchCategories: Search categories
+  noCategoryMatches: No categories match.
+  subcategories: '{{name}} subcategories'
+  subcategoriesOf: '{{count}} of {{total}} subcategories'
+  categoriesSelected_one: '{{count}} category selected'
+  categoriesSelected_other: '{{count}} categories selected'
+  matchNothing: No operations match these filters.
+  clear: Clear filters
 
 charts:
   archivedAccount: '{{name}} (archived)'

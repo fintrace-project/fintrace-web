@@ -1,29 +1,21 @@
 import { ChevronsUpDown } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EntityIcon } from '@/components/entity-icon'
+import { Pending } from '@/components/panel'
 import { Button } from '@/components/ui/button'
-import { DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import type { Account } from '@/core/api'
+import type { Account, Category } from '@/core/api'
+import { topLevelCategories } from '@/core/categories'
 import { accentOf } from '@/lib/accent'
 import { cn } from '@/lib/utils'
 
+// A filter's pill, the full width on a phone
 const trigger =
-  'flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 text-left text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9'
+  'flex min-h-11 items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1.5 text-left text-sm font-bold outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 sm:self-auto'
 
-// A filter's button: what is picked, named by `label` for a screen reader
-export function FilterTrigger({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <DropdownMenuTrigger aria-label={label} className={trigger}>
-      <span className="min-w-0 flex-1 truncate">{children}</span>
-      <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-    </DropdownMenuTrigger>
-  )
-}
-
-// The trigger shows this many of the picked accounts' icons, then "+N"
-const STACK = 3
+// A trigger shows this many icons, then "+N"
+const STACK = 5
 
 // The accounts, each ticked in its own colour; the ticks are a draft until Apply, and closing drops them. The
 // archived ones are listed on request, and already when one is picked. Every account listed ticked is the empty
@@ -82,10 +74,7 @@ export function AccountsPicker({
         setOpen(next)
       }}
     >
-      <PopoverTrigger
-        aria-label={t('filters.accounts')}
-        className="flex min-h-11 items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1.5 text-left text-sm font-bold outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 sm:self-auto"
-      >
+      <PopoverTrigger aria-label={t('filters.accounts')} className={trigger}>
         <span className="flex shrink-0 -space-x-2">
           {chosen.slice(0, STACK).map((account) => (
             <EntityIcon key={account.id} entity={account} className="size-7 rounded-full ring-2 ring-card" />
@@ -168,6 +157,86 @@ export function AccountsPicker({
             {t('filters.apply')}
           </Button>
         </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+// Loaded on first opening: the tree and its totals would otherwise weigh on every page with a feed
+const CategoriesPickerPanel = lazy(() => import('@/components/categories-picker-panel'))
+
+// Every category, or those ticked, each with everything under it: the trigger names what is applied, the popover
+// holds the draft
+export function CategoriesPicker({
+  workspaceId,
+  categories,
+  picked,
+  onPick,
+}: {
+  workspaceId: string
+  categories: Category[] | undefined
+  picked: string[]
+  onPick: (ids: string[]) => void
+}) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const all = categories ?? []
+  const chosen = all.filter((category) => picked.includes(category.id))
+  // With none picked, every top-level category, the most recently used first, as the accounts show every account
+  const icons = chosen.length
+    ? chosen
+    : [...topLevelCategories(all, 'EXPENSE'), ...topLevelCategories(all, 'INCOME')]
+  const name = (category: Category) =>
+    category.archived ? t('filters.archivedCategory', { name: category.name }) : category.name
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger aria-label={t('filters.categories')} className={trigger}>
+        <span className="flex shrink-0 -space-x-2">
+          {icons.slice(0, STACK).map((category) => (
+            <EntityIcon
+              key={category.id}
+              entity={category}
+              className="size-7 rounded-full ring-2 ring-card"
+            />
+          ))}
+          {icons.length > STACK && (
+            <span
+              aria-hidden
+              className="flex size-7 items-center justify-center rounded-full bg-muted text-xs font-bold ring-2 ring-card"
+            >
+              +{icons.length - STACK}
+            </span>
+          )}
+        </span>
+        <span className={cn('min-w-0 flex-1 truncate', icons.length === 0 && 'pl-1.5')}>
+          {chosen.length === 0
+            ? t('filters.allCategories')
+            : chosen.length === 1
+              ? name(chosen[0]!)
+              : t('filters.categoriesPicked', { count: chosen.length })}
+        </span>
+        <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </PopoverTrigger>
+      {/* Portalled out of the page, so it sets the workspace's colour itself */}
+      <PopoverContent
+        align="start"
+        style={accentOf(workspaceId)}
+        className="w-[24rem] max-w-[calc(100vw-1rem)] gap-0 rounded-2xl p-0"
+      >
+        <Suspense fallback={<Pending>{t('common.loading')}</Pending>}>
+          {categories && (
+            <CategoriesPickerPanel
+              workspaceId={workspaceId}
+              categories={categories}
+              picked={picked}
+              onApply={(ids) => {
+                onPick(ids)
+                setOpen(false)
+              }}
+            />
+          )}
+        </Suspense>
       </PopoverContent>
     </Popover>
   )

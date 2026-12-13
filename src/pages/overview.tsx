@@ -8,6 +8,7 @@ import { InitialsAvatar } from '@/components/initials-avatar'
 import { Panel, Pending } from '@/components/panel'
 import { ExpensesPanel } from '@/components/expenses-panel'
 import { Feed } from '@/components/feed'
+import { FeedFilterBar, FilteredEmpty } from '@/components/feed-filters'
 import { HeatmapCard } from '@/components/heatmap-card'
 import { LoadError } from '@/components/load-error'
 import { AddOperationButton } from '@/components/operation-dialog'
@@ -20,7 +21,7 @@ import { addDays, isoDate } from '@/core/dates'
 import { useCashflowYears } from '@/hooks/use-cashflow'
 import { formatBalance } from '@/core/format'
 import { useAccountRows, useCurrencyTotals } from '@/hooks/use-accounts'
-import { useResetFeed, useWorkspaceFeed } from '@/hooks/use-feed'
+import { useFeedFilters } from '@/hooks/use-feed-filters'
 import { useMediaQuery, WIDE } from '@/hooks/use-media-query'
 import { useWorkspace } from '@/hooks/use-workspaces'
 import { cn } from '@/lib/utils'
@@ -107,9 +108,9 @@ function WhereMoneyWent({ workspaceId, currency }: { workspaceId: string; curren
   )
 }
 
+// The desktop's main feed, filtered by the address as the phone's Operations page is
 function Operations({ workspaceId }: { workspaceId: string }) {
-  const feed = useWorkspaceFeed(workspaceId)
-  const toHead = useResetFeed(workspaceId)
+  const filters = useFeedFilters(workspaceId)
   const { t } = useTranslation()
 
   return (
@@ -120,7 +121,13 @@ function Operations({ workspaceId }: { workspaceId: string }) {
       <h2 id="overview-operations" className="text-[22px] font-extrabold tracking-tight">
         {t('sections.operations')}
       </h2>
-      <Feed workspaceId={workspaceId} feed={feed} toHead={toHead} />
+      <FeedFilterBar filters={filters} />
+      <Feed
+        workspaceId={workspaceId}
+        feed={filters.feed}
+        toHead={filters.toHead}
+        empty={filters.filtered ? <FilteredEmpty filters={filters} /> : undefined}
+      />
     </section>
   )
 }

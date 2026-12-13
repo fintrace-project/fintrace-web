@@ -1,11 +1,13 @@
 import { ChevronDown, ChevronsUpDown, Globe } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EntityIcon } from '@/components/entity-icon'
+import { TriCheckbox } from '@/components/tri-checkbox'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Account } from '@/core/api'
 import { byShare, currencies } from '@/core/currencies'
+import { tickedOf } from '@/core/ticks'
 import { currencySymbol, formatBalance, formatInverseRate, formatMoney, formatShortDate } from '@/core/format'
 import { useAccountBalances, useCurrencyTotals } from '@/hooks/use-accounts'
 import { accentOf } from '@/lib/accent'
@@ -13,39 +15,6 @@ import { cn } from '@/lib/utils'
 
 // The trigger shows this many of the picked currencies' signs
 const STACK = 3
-
-type Ticked = 'all' | 'some' | 'none'
-
-const tickedOf = (ids: string[], draft: string[]): Ticked => {
-  const on = ids.filter((id) => draft.includes(id)).length
-  return on === 0 ? 'none' : on === ids.length ? 'all' : 'some'
-}
-
-// A native checkbox in the colour around it; `some` is its third, half-ticked state
-function TriCheckbox({
-  ticked,
-  onChange,
-  label,
-}: {
-  ticked: Ticked
-  onChange: (on: boolean) => void
-  label?: string
-}) {
-  const ref = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = ticked === 'some'
-  }, [ticked])
-  return (
-    <input
-      ref={ref}
-      type="checkbox"
-      aria-label={label}
-      checked={ticked === 'all'}
-      onChange={(event) => onChange(event.target.checked)}
-      className="size-5 shrink-0 accent-(--ws)"
-    />
-  )
-}
 
 function CurrencySign({ currency, className }: { currency: string; className?: string }) {
   return (

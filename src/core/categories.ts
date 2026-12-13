@@ -69,6 +69,58 @@ export function categoryOptions(categories: Category[], kind: CategoryKind): Cat
   return options
 }
 
+// A filter's children of a category, Others last
+export const filterChildren = (categories: Category[], parentId: string) =>
+  categories.filter((each) => each.parentId === parentId).sort(readingOrder)
+
+// A category and everything under it
+export function subtreeOf(categories: Category[], id: string): string[] {
+  return [
+    id,
+    ...categories.filter((each) => each.parentId === id).flatMap((each) => subtreeOf(categories, each.id)),
+  ]
+}
+
+// A filter's ticks after one category is ticked or unticked with everything under it. A category above stays ticked
+// only while everything under it is: a part of it ticked leaves out what is filed on it directly.
+export function retick(categories: Category[], ticked: string[], id: string, on: boolean): string[] {
+  const below = subtreeOf(categories, id)
+  const next = new Set(on ? [...ticked, ...below] : ticked.filter((each) => !below.includes(each)))
+  for (const above of lineage(categories, id).slice(0, -1).reverse()) {
+    if (subtreeOf(categories, above.id).every((each) => each === above.id || next.has(each)))
+      next.add(above.id)
+    else next.delete(above.id)
+  }
+  return [...next]
+}
+
+// The fewest ids the ticks need, as Core matches a subtree: a category ticked whole is sent alone. Every category
+// listed ticked is no filter at all. A root is never sent: nothing is filed under one.
+export function pickOfTicks(categories: Category[], ticked: string[]): string[] {
+  const below = categories.filter((each) => each.parentId)
+  if (below.every((each) => ticked.includes(each.id))) return []
+  const picked: string[] = []
+  const visit = (parentId: string) => {
+    for (const child of categories.filter((each) => each.parentId === parentId)) {
+      if (subtreeOf(categories, child.id).every((each) => ticked.includes(each))) picked.push(child.id)
+      else visit(child.id)
+    }
+  }
+  categories.filter((each) => !each.parentId).forEach((root) => visit(root.id))
+  return picked
+}
+
+// The categories a filter's picks cover: each one and everything under it, as Core matches a subtree
+export function coveredBy(categories: Category[], picked: string[]): Set<string> {
+  const covered = new Set<string>()
+  const visit = (id: string) => {
+    covered.add(id)
+    for (const child of categories.filter((each) => each.parentId === id)) visit(child.id)
+  }
+  picked.forEach(visit)
+  return covered
+}
+
 export interface CategorySearch {
   top: Category[]
   below: { parentId: string; path: string[]; matches: Category[] }[]

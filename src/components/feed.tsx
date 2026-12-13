@@ -893,12 +893,15 @@ export function Feed({
   account,
   focus,
   toHead,
+  empty,
 }: {
   workspaceId: string
   feed: FeedQuery
   account?: Account
   focus?: string
   toHead: () => void
+  // In place of "No operations yet", for a feed a filter emptied
+  empty?: ReactNode
 }) {
   const accounts = useAccounts(workspaceId)
   const categories = useCategories(workspaceId)
@@ -967,7 +970,7 @@ export function Feed({
   }
 
   if (items.length === 0) {
-    return <Pending>{t('feed.empty')}</Pending>
+    return empty ?? <Pending>{t('feed.empty')}</Pending>
   }
 
   const accountName = (accountId: string) => accountNames.get(accountId) ?? t('feed.pendingName')
