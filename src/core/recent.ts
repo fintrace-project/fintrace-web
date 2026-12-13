@@ -1,35 +1,22 @@
-import type { CategoryKind, OperationFeedItem, WorkspaceFeedItem } from '@/core/api'
-
-// Recent use read from the feed pages already loaded, the latest entry first. A stand-in until Core sorts
-// by `touched_at` (4.15): it sees only what is loaded, and an import's operations share one `recordedAt`.
-
-const latestEntered = (items: WorkspaceFeedItem[], keep: (item: OperationFeedItem) => boolean) =>
-  items
-    .flatMap((item) => (item.type === 'OPERATION' && keep(item) ? [item] : []))
-    .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
-
-const distinct = (ids: string[], limit: number) => [...new Set(ids)].slice(0, limit)
-
-export const recentCategoryIds = (items: WorkspaceFeedItem[], kind: CategoryKind, limit: number) =>
-  distinct(
-    latestEntered(items, (item) => item.kind === kind).map((item) => item.categoryId),
-    limit,
-  )
-
-export const recentAccountIds = (items: WorkspaceFeedItem[], limit: number) =>
-  distinct(
-    latestEntered(items, () => true).map((item) => item.accountId),
-    limit,
-  )
-
-// Those used recently first, in the order of their last use; the rest after them, as given
-export function recentFirst<T extends { id: string }>(items: T[], recentIds: string[]): T[] {
-  const rank = (item: T) => {
-    const at = recentIds.indexOf(item.id)
-    return at < 0 ? recentIds.length : at
-  }
-  return [...items].sort((a, b) => rank(a) - rank(b))
+// Core's `touchedAt`: the last write that named the item, null when none has (§4.13). One wall-clock format, so
+// the strings compare as the times do.
+interface Touched {
+  touchedAt?: string | null
 }
+
+// The latest of a group's touches, undefined when none of them is touched
+export const latestTouch = (items: Touched[]) =>
+  items.reduce<string | undefined>(
+    (latest, { touchedAt }) => (touchedAt && (!latest || touchedAt > latest) ? touchedAt : latest),
+    undefined,
+  )
+
+// Newest first, the never-touched after them; a tie keeps the order given
+export const byTouch = (a: string | null | undefined, b: string | null | undefined) =>
+  a === b ? 0 : !a ? 1 : !b ? -1 : b.localeCompare(a)
+
+export const byRecentUse = <T extends Touched>(items: T[]): T[] =>
+  [...items].sort((a, b) => byTouch(a.touchedAt, b.touchedAt))
 
 // The first `count`, keeping the chosen one in view: in the last place when it is not among them already
 export function withChosen<T extends { id: string }>(items: T[], chosen: T | undefined, count: number): T[] {

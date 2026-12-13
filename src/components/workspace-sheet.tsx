@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { WorkspaceAvatar } from '@/components/workspace-avatar'
 import type { Workspace } from '@/core/api'
+import { byRecentUse } from '@/core/recent'
 import { workspaceSummary } from '@/core/workspace-labels'
 import { useWorkspaces } from '@/hooks/use-workspaces'
 import { cn } from '@/lib/utils'
@@ -45,9 +46,8 @@ export function WorkspaceSheet({ current }: { current: Workspace | undefined }) 
         </SheetHeader>
 
         <nav aria-label={t('shell.workspaces')} className="flex flex-col gap-1.5 overflow-y-auto">
-          {workspaces.data
-            ?.filter((workspace) => workspace.status !== 'ARCHIVED')
-            .map((workspace) => {
+          {byRecentUse(workspaces.data?.filter((workspace) => workspace.status !== 'ARCHIVED') ?? []).map(
+            (workspace) => {
               const active = workspace.id === current?.id
               return (
                 <SheetClose key={workspace.id} asChild>
@@ -76,7 +76,8 @@ export function WorkspaceSheet({ current }: { current: Workspace | undefined }) 
                   </Link>
                 </SheetClose>
               )
-            })}
+            },
+          )}
         </nav>
 
         <div className="my-2 h-px bg-border" />

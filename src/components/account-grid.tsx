@@ -4,15 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { CardHeader, EntityTile, MoreTile } from '@/components/entity-tile'
 import type { Account } from '@/core/api'
 import { formatBalance } from '@/core/format'
-import { recentAccountIds, recentFirst, withChosen } from '@/core/recent'
+import { byRecentUse, withChosen } from '@/core/recent'
 import { useAccountBalances } from '@/hooks/use-accounts'
-import { useWorkspaceFeed } from '@/hooks/use-feed'
 import { pill } from '@/lib/pill'
 import { cn } from '@/lib/utils'
 
 // Two rows of four, the last tile being More when there are more accounts than fit
 const TILES = 7
-const RECENT = 50
 
 // Folded, the account is a pill beside the date; it opens the card below in place
 export function AccountPill({
@@ -59,16 +57,12 @@ export function AccountGrid({
   onChange: (accountId: string) => void
 }) {
   const { t } = useTranslation()
-  const feed = useWorkspaceFeed(workspaceId)
   const balances = useAccountBalances(workspaceId)
   const [expanded, setExpanded] = useState(false)
   const [search, setSearch] = useState('')
 
   const balanceOf = new Map(balances.data?.map((row) => [row.accountId, row]))
-  const ordered = recentFirst(
-    accounts,
-    recentAccountIds(feed.data?.pages.flatMap((page) => page.items) ?? [], RECENT),
-  )
+  const ordered = byRecentUse(accounts)
   // Eight fit without a More tile
   const folds = ordered.length > TILES + 1
   const chosen = accounts.find((account) => account.id === value)

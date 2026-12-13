@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { WorkspaceAvatar } from '@/components/workspace-avatar'
 import type { Workspace } from '@/core/api'
 import { displayName, formatShortDate } from '@/core/format'
+import { byRecentUse } from '@/core/recent'
 import { workspaceStatus } from '@/core/workspace-labels'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useWorkspaces } from '@/hooks/use-workspaces'
@@ -73,8 +74,8 @@ export function WorkspacesPage() {
 
 // Archived workspaces are kept for reference, so they sit apart, under the ones in use
 function WorkspaceGroups({ workspaces, query }: { workspaces: Workspace[]; query: string }) {
-  const found = workspaces.filter((workspace) =>
-    workspace.name.toLowerCase().includes(query.trim().toLowerCase()),
+  const found = byRecentUse(
+    workspaces.filter((workspace) => workspace.name.toLowerCase().includes(query.trim().toLowerCase())),
   )
   const inUse = found.filter((workspace) => workspace.status !== 'ARCHIVED')
   const archived = found.filter((workspace) => workspace.status === 'ARCHIVED')

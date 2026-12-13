@@ -10,37 +10,30 @@ import {
   topLevelCategories,
   type CategorySearch,
 } from '@/core/categories'
-import { recentCategoryIds, withChosen } from '@/core/recent'
-import { useWorkspaceFeed } from '@/hooks/use-feed'
+import { withChosen } from '@/core/recent'
 
 // Two rows of four, the last tile being More
 const TILES = 7
-// Enough of the feed's history to rank the top level by
-const RECENT = 50
 
 // Everything in place, on one white card: the branch's top level as tiles, the recently used first; More
 // opens the whole top level, the search beside the heading finds any depth; under the grid, after a divider,
 // a group of children for each level on the way down to the chosen category
 export function CategoryGrid({
-  workspaceId,
   categories,
   kind,
   value,
   onChange,
 }: {
-  workspaceId: string
   categories: Category[]
   kind: CategoryKind
   value: string
   onChange: (categoryId: string) => void
 }) {
   const { t } = useTranslation()
-  const feed = useWorkspaceFeed(workspaceId)
   const [expanded, setExpanded] = useState(false)
   const [search, setSearch] = useState('')
 
-  const recent = recentCategoryIds(feed.data?.pages.flatMap((page) => page.items) ?? [], kind, RECENT)
-  const top = topLevelCategories(categories, kind, recent)
+  const top = topLevelCategories(categories, kind)
   const chain = lineage(categories, value)
   const onChain = new Set(chain.map((category) => category.id))
   const ringOf = (category: Category): Ring =>

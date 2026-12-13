@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { WorkspaceAvatar } from '@/components/workspace-avatar'
 import type { Workspace } from '@/core/api'
+import { byRecentUse } from '@/core/recent'
 import { workspaceSummary } from '@/core/workspace-labels'
 import { useWorkspaces } from '@/hooks/use-workspaces'
 import { cn } from '@/lib/utils'
@@ -43,9 +44,8 @@ export function WorkspaceSwitcher({ current }: { current: Workspace | undefined 
         <DropdownMenuLabel className="px-2 py-1.5 text-[11px] font-bold tracking-wider text-muted-foreground uppercase">
           {t('shell.myWorkspaces')}
         </DropdownMenuLabel>
-        {workspaces.data
-          ?.filter((workspace) => workspace.status !== 'ARCHIVED')
-          .map((workspace) => {
+        {byRecentUse(workspaces.data?.filter((workspace) => workspace.status !== 'ARCHIVED') ?? []).map(
+          (workspace) => {
             const active = workspace.id === current?.id
             return (
               <DropdownMenuItem
@@ -65,7 +65,8 @@ export function WorkspaceSwitcher({ current }: { current: Workspace | undefined 
                 </Link>
               </DropdownMenuItem>
             )
-          })}
+          },
+        )}
         <DropdownMenuSeparator className="mx-0" />
         <DropdownMenuItem asChild className="min-h-11 gap-2.5 rounded-control px-2 font-semibold">
           <Link to="/workspaces/new">

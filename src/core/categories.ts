@@ -1,4 +1,5 @@
 import type { Category, CategoryKind } from '@/core/api'
+import { byTouch, latestTouch } from '@/core/recent'
 
 export interface CategoryOption {
   category: Category
@@ -33,22 +34,20 @@ export function lineage(categories: Category[], id: string): Category[] {
   return chain
 }
 
-// The branch's top level, the ones holding the recently used categories first, then the rest in reading order
-export function topLevelCategories(
-  categories: Category[],
-  kind: CategoryKind,
-  recentIds: string[],
-): Category[] {
+// The branch's top level by recent use, then in reading order. An operation touches the category it is filed under,
+// never its parents, so a top-level one ranks by the latest touch anywhere in its subtree.
+export function topLevelCategories(categories: Category[], kind: CategoryKind): Category[] {
   const root = categories.find((each) => each.systemCode === `${kind}_ROOT`)
   if (!root) {
     return []
   }
-  const recent = [...new Set(recentIds.map((id) => lineage(categories, id)[0]?.id))]
-  const rank = (category: Category) => {
-    const at = recent.indexOf(category.id)
-    return at < 0 ? recent.length : at
+  const subtrees = new Map<string, Category[]>()
+  for (const category of categories) {
+    const top = lineage(categories, category.id)[0]?.id
+    if (top) subtrees.set(top, [...(subtrees.get(top) ?? []), category])
   }
-  return childrenOf(categories, root.id).sort((a, b) => rank(a) - rank(b) || readingOrder(a, b))
+  const touched = (category: Category) => latestTouch(subtrees.get(category.id) ?? [])
+  return childrenOf(categories, root.id).sort((a, b) => byTouch(touched(a), touched(b)) || readingOrder(a, b))
 }
 
 // The categories an operation of this kind can be filed under, as a tree in reading order: siblings by

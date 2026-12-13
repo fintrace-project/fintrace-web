@@ -29,6 +29,7 @@ import { othersOf } from '@/core/categories'
 import { nowLocal, outsideGap } from '@/core/dates'
 import { toDecimal } from '@/core/decimal'
 import { formatDateTime } from '@/core/format'
+import { byRecentUse } from '@/core/recent'
 import { useAccounts } from '@/hooks/use-accounts'
 import { useCategories } from '@/hooks/use-categories'
 import { useCreateOperation, useReviseOperation } from '@/hooks/use-operation-mutations'
@@ -82,7 +83,8 @@ export function OperationLoader(props: FormProps) {
   if (!accounts.data || !categories.data) {
     return <Pending>{t('common.loading')}</Pending>
   }
-  const open = accounts.data.filter((account) => !account.archived)
+  // By recent use, so a new operation starts on the account used last
+  const open = byRecentUse(accounts.data.filter((account) => !account.archived))
   if (open.length === 0) {
     return <NoAccounts workspaceId={props.workspace.id} />
   }
@@ -294,13 +296,7 @@ function OperationForm({
       )}
 
       <div className="flex flex-col gap-2">
-        <CategoryGrid
-          workspaceId={workspace.id}
-          categories={categories}
-          kind={kind}
-          value={categoryId}
-          onChange={setCategoryId}
-        />
+        <CategoryGrid categories={categories} kind={kind} value={categoryId} onChange={setCategoryId} />
         {errorOf('categoryId') && <span className="text-xs text-destructive">{errorOf('categoryId')}</span>}
       </div>
 
