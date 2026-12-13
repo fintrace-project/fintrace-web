@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { isoDate } from '@/core/dates'
 import { parsePeriod, periodWindow } from '@/core/periods'
-import { countsTransfers, parseAccountIds, statisticsCurrency } from '@/core/statistics-filters'
+import { countsTransfers, parseIds, statisticsCurrency } from '@/core/statistics-filters'
 import { useAccounts, useCurrencyTotals } from '@/hooks/use-accounts'
 import { useWorkspace } from '@/hooks/use-workspaces'
 
@@ -24,7 +24,7 @@ export function useStatisticsFilters() {
   const picked = params.get('accounts')
   const accountIds = useMemo(
     () =>
-      parseAccountIds(
+      parseIds(
         picked,
         accounts?.map((account) => account.id),
       ),

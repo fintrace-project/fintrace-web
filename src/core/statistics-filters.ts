@@ -20,14 +20,14 @@ export function shownAccounts<T extends { account: Account }>(
   )
 }
 
-// `?accounts=`: the ids picked, comma-separated. None means every account; an id the workspace does not hold is
-// dropped, so a stale link narrows nothing rather than showing an empty selection
-export function parseAccountIds(value: string | null, known: string[] | undefined): string[] {
+// `?accounts=` or `?categories=`: the ids picked, comma-separated. None means every one; an id the workspace does not
+// hold is dropped, so a stale link narrows nothing rather than showing an empty selection
+export function parseIds(value: string | null, known: string[] | undefined): string[] {
   const ids = value?.split(',').filter((id) => id !== '') ?? []
   return known ? ids.filter((id) => known.includes(id)) : ids
 }
 
-export const accountsParam = (ids: string[]) => (ids.length === 0 ? undefined : ids.join(','))
+export const idsParam = (ids: string[]) => (ids.length === 0 ? undefined : ids.join(','))
 
 // Whether cashflow counts the selection's transfers as its income and expenses: for exactly one account picked, its
 // transfers are money in and out of it; across several they only move it between pockets (§11.4)

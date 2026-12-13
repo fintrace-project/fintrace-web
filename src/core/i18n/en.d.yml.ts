@@ -397,9 +397,6 @@ declare const messages: {
     readonly month: "Month"
     readonly year: "Year"
     readonly allTime: "All time"
-    readonly accountsLabel: "Accounts"
-    readonly accountsPicked_one: "{{count}} account"
-    readonly accountsPicked_other: "{{count}} accounts"
     readonly currency: "Currency"
     readonly path: "Category path"
     readonly allExpenses: "All expenses"
@@ -408,8 +405,19 @@ declare const messages: {
     readonly noExpenses: "No expenses in this period"
     readonly noIncome: "No income in this period"
   }
-  readonly charts: {
+  readonly filters: {
+    readonly accounts: "Accounts"
     readonly allAccounts: "All accounts"
+    readonly accountsPicked_one: "{{count}} account"
+    readonly accountsPicked_other: "{{count}} accounts"
+    readonly selected: "{{count}} of {{total}} selected"
+    readonly all: "All"
+    readonly none: "None"
+    readonly showArchived: "Show archived"
+    readonly hideArchived: "Hide archived"
+    readonly apply: "Apply"
+  }
+  readonly charts: {
     readonly archivedAccount: "{{name}} (archived)"
     readonly range: "Range"
     readonly presets: {

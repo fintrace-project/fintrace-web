@@ -375,9 +375,6 @@ statistics:
   month: Month
   year: Year
   allTime: All time
-  accountsLabel: Accounts
-  accountsPicked_one: '{{count}} account'
-  accountsPicked_other: '{{count}} accounts'
   currency: Currency
   path: Category path
   allExpenses: All expenses
@@ -386,8 +383,19 @@ statistics:
   noExpenses: No expenses in this period
   noIncome: No income in this period
 
-charts:
+filters:
+  accounts: Accounts
   allAccounts: All accounts
+  accountsPicked_one: '{{count}} account'
+  accountsPicked_other: '{{count}} accounts'
+  selected: '{{count}} of {{total}} selected'
+  all: All
+  none: None
+  showArchived: Show archived
+  hideArchived: Hide archived
+  apply: Apply
+
+charts:
   archivedAccount: '{{name}} (archived)'
   range: Range
   presets:

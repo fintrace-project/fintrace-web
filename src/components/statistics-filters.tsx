@@ -1,18 +1,10 @@
-import { Check, ChevronsUpDown } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AccountsPicker, FilterTrigger } from '@/components/filter-menu'
 import { PeriodPicker } from '@/components/period-bar'
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import type { Account } from '@/core/api'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { periodParam } from '@/core/periods'
-import { accountsParam } from '@/core/statistics-filters'
+import { idsParam } from '@/core/statistics-filters'
 import { useStatisticsFilters } from '@/hooks/use-statistics-filters'
 import { cn } from '@/lib/utils'
 
@@ -34,9 +26,10 @@ export function StatisticsFilters() {
         }
       />
       <AccountsPicker
+        workspaceId={workspaceId}
         accounts={accounts}
         picked={accountIds}
-        onPick={(ids) => update({ accounts: accountsParam(ids) })}
+        onPick={(ids) => update({ accounts: idsParam(ids) })}
       />
       {/* One currency in the selection is its own: there is nothing to pick */}
       {held.length > 1 && (
@@ -48,71 +41,6 @@ export function StatisticsFilters() {
         />
       )}
     </div>
-  )
-}
-
-const trigger =
-  'flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 text-left text-sm font-semibold outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 md:min-h-9'
-
-function Trigger({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <DropdownMenuTrigger aria-label={label} className={trigger}>
-      <span className="min-w-0 flex-1 truncate">{children}</span>
-      <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-    </DropdownMenuTrigger>
-  )
-}
-
-// Every account, or any of them ticked; ticking them all is every account again. The menu stays open while
-// ticking, so several are picked in one visit.
-function AccountsPicker({
-  accounts,
-  picked,
-  onPick,
-}: {
-  accounts: Account[] | undefined
-  picked: string[]
-  onPick: (ids: string[]) => void
-}) {
-  const { t } = useTranslation()
-  const name = (account: Account) =>
-    account.archived ? t('charts.archivedAccount', { name: account.name }) : account.name
-  const only = picked.length === 1 ? accounts?.find((account) => account.id === picked[0]) : undefined
-  const toggle = (id: string, on: boolean) => {
-    const next = on ? [...picked, id] : picked.filter((other) => other !== id)
-    onPick(next.length === accounts?.length ? [] : next)
-  }
-
-  return (
-    <DropdownMenu>
-      <Trigger label={t('statistics.accountsLabel')}>
-        {picked.length === 0
-          ? t('charts.allAccounts')
-          : only
-            ? name(only)
-            : t('statistics.accountsPicked', { count: picked.length })}
-      </Trigger>
-      <DropdownMenuContent align="start">
-        <DropdownMenuCheckboxItem
-          checked={picked.length === 0}
-          onSelect={(event) => event.preventDefault()}
-          onCheckedChange={() => onPick([])}
-        >
-          {t('charts.allAccounts')}
-        </DropdownMenuCheckboxItem>
-        <DropdownMenuSeparator />
-        {accounts?.map((account) => (
-          <DropdownMenuCheckboxItem
-            key={account.id}
-            checked={picked.includes(account.id)}
-            onSelect={(event) => event.preventDefault()}
-            onCheckedChange={(on) => toggle(account.id, on)}
-          >
-            {name(account)}
-          </DropdownMenuCheckboxItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 
@@ -131,7 +59,7 @@ function CurrencyPicker({
 
   return (
     <DropdownMenu>
-      <Trigger label={t('statistics.currency')}>{currency ?? everything}</Trigger>
+      <FilterTrigger label={t('statistics.currency')}>{currency ?? everything}</FilterTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuItem onSelect={() => onPick(undefined)}>
           <Check className={cn('size-4', currency ? 'invisible' : '')} aria-hidden />
