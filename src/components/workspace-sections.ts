@@ -13,7 +13,7 @@ export interface Section {
 
 export const workspaceCategories = (workspaceId: string) => `/w/${workspaceId}/categories`
 
-// On a phone Operations sits in the middle of the tab bar, where entry lands
+// On a phone the tab bar puts the add button between Accounts and Operations, in its middle
 export const workspaceSections = (workspaceId: string): Section[] => [
   { to: `/w/${workspaceId}`, key: 'overview', icon: LayoutDashboard },
   { to: `/w/${workspaceId}/accounts`, key: 'accounts', icon: Wallet },

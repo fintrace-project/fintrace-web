@@ -2,10 +2,13 @@ import { Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useMatch } from 'react-router'
 import { AppSidebar } from '@/components/app-sidebar'
+import { AddOperationTab } from '@/components/operation-dialog'
 import { UserMenu } from '@/components/user-menu'
 import { WorkspaceSheet } from '@/components/workspace-sheet'
-import { workspaceSections, workspaceSettings } from '@/components/workspace-sections'
-import { ForbiddenError } from '@/core/api'
+import { workspaceSections, workspaceSettings, type Section } from '@/components/workspace-sections'
+import { ForbiddenError, type Workspace } from '@/core/api'
+import { isWritable } from '@/core/workspaces'
+import { useAccounts } from '@/hooks/use-accounts'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useWorkspace } from '@/hooks/use-workspaces'
 import { cn } from '@/lib/utils'
@@ -25,6 +28,25 @@ export function AppShell() {
   if (user.error instanceof ForbiddenError) {
     return <NoAccessPage />
   }
+
+  const writable = current !== undefined && isWritable(current)
+  const tabs = sections.filter((section) => !section.desktopOnly)
+  const tabOf = (section: Section) => (
+    <NavLink
+      key={section.to}
+      to={section.to}
+      end={section.key === 'overview'}
+      className={({ isActive }) =>
+        cn(
+          'flex min-h-13 flex-col items-center justify-center gap-1 text-[11px] text-muted-foreground',
+          isActive && 'font-bold text-(--ws)',
+        )
+      }
+    >
+      <section.icon className="size-[22px]" aria-hidden />
+      {t(`sections.${section.key}`)}
+    </NavLink>
+  )
 
   return (
     <div
@@ -65,28 +87,31 @@ export function AppShell() {
       {sections.length > 0 && (
         <nav
           aria-label={t('shell.workspaceSections')}
-          className="fixed inset-x-0 bottom-0 grid grid-cols-5 border-t bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden"
+          className={cn(
+            'fixed inset-x-0 bottom-0 grid border-t bg-card px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden',
+            // While its own form is open the bar stays over the dialog's overlay and takes taps, which a modal
+            // dialog turns off for the rest of the page; other dialogs still cover it
+            'has-aria-expanded:pointer-events-auto has-aria-expanded:z-60',
+            writable ? 'grid-cols-5' : 'grid-cols-4',
+          )}
         >
-          {sections
-            .filter((section) => !section.desktopOnly)
-            .map((section) => (
-              <NavLink
-                key={section.to}
-                to={section.to}
-                end={section.key === 'overview'}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-13 flex-col items-center justify-center gap-1 text-[11px] text-muted-foreground',
-                    isActive && 'font-bold text-(--ws)',
-                  )
-                }
-              >
-                <section.icon className="size-[22px]" aria-hidden />
-                {t(`sections.${section.key}`)}
-              </NavLink>
-            ))}
+          {tabs.slice(0, 2).map(tabOf)}
+          {current && writable && <PhoneAddTab workspace={current} />}
+          {tabs.slice(2).map(tabOf)}
         </nav>
       )}
     </div>
+  )
+}
+
+// On an account's page the form starts on that account, unless it is archived and refuses operations
+function PhoneAddTab({ workspace }: { workspace: Workspace }) {
+  const accountId = useMatch('/w/:workspaceId/accounts/:accountId')?.params.accountId
+  const account = useAccounts(workspace.id).data?.find((each) => each.id === accountId)
+  return (
+    <AddOperationTab
+      workspace={workspace}
+      accountId={account && !account.archived ? account.id : undefined}
+    />
   )
 }

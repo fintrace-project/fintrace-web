@@ -1,49 +1,23 @@
 import { X } from 'lucide-react'
-import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router'
 import { Feed } from '@/components/feed'
 import { FeedFilterBar, FilteredEmpty } from '@/components/feed-filters'
-import { OperationLoader } from '@/components/operation-dialog'
 import { PageHeader } from '@/components/page-header'
-import { Pending } from '@/components/panel'
 import { formatFeedDay } from '@/core/format'
-import { isWritable } from '@/core/workspaces'
 import { useFeedFilters } from '@/hooks/use-feed-filters'
-import { useWorkspace } from '@/hooks/use-workspaces'
-import { FormHost } from '@/lib/form-host'
 
-// The phone's daily page, where entry lands: the add-operation form on the page, the workspace's feed under it
+// The phone's feed of the whole workspace; adding is the tab bar's +
 export function OperationsPage() {
   // WorkspaceLayout renders this page only for a workspace id it has found
   const workspaceId = useParams().workspaceId!
-  const workspace = useWorkspace(workspaceId)!
   const filters = useFeedFilters(workspaceId, { day: true })
   const { day } = filters
   const { t } = useTranslation()
-  // Each save starts a fresh form, dated now, by mounting it anew
-  const [saved, setSaved] = useState(0)
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('sections.operations')} />
-      {isWritable(workspace) && (
-        <FormHost.Provider value="page">
-          <Suspense fallback={<Pending>{t('common.loading')}</Pending>}>
-            <OperationLoader
-              key={saved}
-              workspace={workspace}
-              accountId={undefined}
-              operation={undefined}
-              template={undefined}
-              transfer={undefined}
-              transferTemplate={undefined}
-              compensation={undefined}
-              onDone={() => setSaved((count) => count + 1)}
-            />
-          </Suspense>
-        </FormHost.Provider>
-      )}
       <section aria-labelledby="operations-feed" className="flex min-w-0 flex-col gap-3">
         <h2 id="operations-feed" className="text-base font-bold">
           {t('operations.feed')}

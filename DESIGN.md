@@ -225,7 +225,7 @@ A warm neutral base carries one workspace-picked accent; meaning colours appear 
 
 ## Layout
 
-Mobile-first, one column by default, widening at `md` (768px). Phones get a sticky top bar with a workspace pill, a sticky page header beneath it (68px offset), and a fixed five-tab bottom bar respecting the safe area. From `md`, a 240px sticky sidebar replaces them.
+Mobile-first, one column by default, widening at `md` (768px). Phones get a sticky top bar with a workspace pill, a sticky page header beneath it (68px offset), and a fixed bottom bar respecting the safe area: four tabs around a round 56px add button in the workspace colour, raised above the bar, which turns into a flat × while its form is open above the bar. From `md`, a 240px sticky sidebar replaces them, and each page header carries its own Add operation button.
 
 Content is capped at 1152px with 16px gutters on phones and 32px from `md`. Spacing follows a 4px rhythm: 8, 12 and 16px within components, 20px inside cards, 24px between larger groups. Touch targets are about 44px, and buttons from the kit are raised to that height on phones. Tile pickers use four columns.
 
