@@ -930,6 +930,8 @@ export interface components {
             /** Format: date */
             to: string;
             buckets: components["schemas"]["BalancesSeriesBucketResponse"][];
+            totals: components["schemas"]["CurrencyAmountsResponse"];
+            opening: components["schemas"]["CurrencyAmountsResponse"];
         };
         BalancesByCurrenciesResponse: {
             /** Format: date */
