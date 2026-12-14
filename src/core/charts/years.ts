@@ -1,0 +1,74 @@
+import type { BalanceSeries, CurrencyAmounts } from '@/core/api'
+import { uncoveredIn } from '@/core/currencies'
+import { bucketEnd } from './windows'
+
+// Every currency converted, or one currency's own figures
+export interface YearFigure {
+  all: boolean
+  currency: string
+}
+
+// A calendar year's balance as Core answered it: its end, its change over the year and, from the year before, its start
+export interface YearBar {
+  year: string
+  end: number
+  change: number | undefined
+  changeRatio: number | undefined
+  // The previous year's end; for the first year the series' opening, its initial amounts
+  start: number | undefined
+  // Still running: its end is today's balance
+  current: boolean
+  partial: boolean
+}
+
+export interface YearsHeadline {
+  total: number
+  change: number | undefined
+  changeRatio: number | undefined
+}
+
+function figureOf(amounts: CurrencyAmounts, { all, currency }: YearFigure) {
+  if (all) {
+    const converted = amounts.converted
+    return converted ? { ...converted, partial: uncoveredIn(amounts).length > 0 } : undefined
+  }
+  const own = amounts.byCurrency.find((amount) => amount.currency === currency)
+  return own ? { ...own, partial: false } : undefined
+}
+
+// A year with no figure for the selection has no bar rather than a zero
+export function yearBarsOf(series: BalanceSeries, figure: YearFigure, today: string): YearBar[] {
+  const bars: YearBar[] = []
+  let previous = figureOf(series.opening, figure)?.total
+  for (const { start, balance } of series.buckets) {
+    const amount = figureOf(balance, figure)
+    const before = previous
+    previous = amount?.total
+    if (!amount) continue
+    bars.push({
+      year: start.slice(0, 4),
+      end: amount.total,
+      change: amount.change ?? undefined,
+      changeRatio: amount.changeRatio ?? undefined,
+      start: before,
+      current: bucketEnd(start, 'YEAR') > today,
+      partial: amount.partial,
+    })
+  }
+  return bars
+}
+
+export function yearsHeadline(series: BalanceSeries, figure: YearFigure): YearsHeadline | undefined {
+  if (series.buckets.length === 0) return undefined
+  const amount = figureOf(series.totals, figure)
+  return amount
+    ? {
+        total: amount.total,
+        change: amount.change ?? undefined,
+        changeRatio: amount.changeRatio ?? undefined,
+      }
+    : undefined
+}
+
+// The last full year, or the running one when it is the only one
+export const defaultYear = (bars: YearBar[]) => (bars.findLast((bar) => !bar.current) ?? bars.at(-1))?.year

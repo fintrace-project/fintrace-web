@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
+import { BalanceByYear } from '@/components/balance-by-year'
 import { BalanceChartView, CashflowChartView } from '@/components/balance-chart'
 import { ChartCoverageNote } from '@/components/coverage-note'
 import { InitialsAvatar } from '@/components/initials-avatar'
@@ -164,9 +165,10 @@ function Figures({
     <>
       <PeriodSummary totals={cashflow.totals} currency={currency} converted={all} />
       {transfers && <p className="-mt-3 text-xs text-muted-foreground">{t('statistics.transfersCounted')}</p>}
+      <BalanceByYear />
       {gap && <GapBanner gap={gap} />}
-      {/* One time axis for both */}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      {/* One time axis for both, one under the other at full width */}
+      <div className="grid items-start gap-4">
         <Panel title={t(all ? 'charts.balanceInAll' : 'charts.balanceIn', { currency })} className="min-w-0">
           <BalanceLine currency={currency} all={all} today={today} series={series} bounds={bounds} />
           {all && <ChartCoverageNote figures={seriesFigures(series)} />}

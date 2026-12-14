@@ -362,6 +362,26 @@ statistics:
     accounts: Accounts
     allCategories: All categories →
     allAccounts: All accounts →
+  years:
+    title: Balance by year
+    today: '<b>{{total}}</b> today'
+    headline: '<b>{{total}}</b> today · <change>{{change}}</change> since the start of {{year}}'
+    headlineRatio: '<b>{{total}}</b> today · <change>{{change}}</change> since the start of {{year}} ({{percent}})'
+    fullYear: '{{year}} · full year'
+    soFar: '{{year}} · so far'
+    overYear: '{{percent}} over the year'
+    start: Start
+    end: End
+    income: Income
+    expenses: Expenses
+    saved: Saved of income
+    grew: Balance grew
+    fell: Balance fell
+    toDate: Year to date
+    pick: Years
+    yearButton: '{{year}}: {{change}}, end {{end}}'
+    noChange: '{{year}}: end {{end}}'
+    ratesIncluded: Each year-end is converted at its own day's rate, so a change includes exchange-rate movement.
   expenses: Expenses
   income: Income
   period: Period

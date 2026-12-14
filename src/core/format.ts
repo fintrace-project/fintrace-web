@@ -202,6 +202,23 @@ export function formatWholeMoney(amount: number, currency: string): string {
   return format.format(amount).replace('-', '−')
 }
 
+const signedWholeMoney = new Map<string, Intl.NumberFormat>()
+
+// "+€8,650" or "−€1,700": a change on a chart, whole units as formatWholeMoney
+export function formatSignedWholeMoney(amount: number, currency: string): string {
+  let format = signedWholeMoney.get(currency)
+  if (!format) {
+    format = new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+      signDisplay: 'exceptZero',
+    })
+    signedWholeMoney.set(currency, format)
+  }
+  return format.format(amount).replace('-', '−')
+}
+
 // Bytes, kilobytes or megabytes, the unit's name written by Intl in the user's language
 export function formatBytes(bytes: number): string {
   const [value, unit] =
