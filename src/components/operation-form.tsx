@@ -85,7 +85,7 @@ export function OperationLoader(props: FormProps) {
   // By recent use, so a new operation starts on the account used last
   const open = byRecentUse(accounts.data.filter((account) => !account.archived))
   if (open.length === 0) {
-    return <NoAccounts workspaceId={props.workspace.id} />
+    return <NoAccounts workspaceId={props.workspace.id} onDone={props.onDone} />
   }
   return <FormOfKind {...props} accounts={open} categories={categories.data} />
 }
@@ -118,7 +118,7 @@ function FormOfKind(props: FormProps & { accounts: Account[]; categories: Catego
   )
 }
 
-function NoAccounts({ workspaceId }: { workspaceId: string }) {
+function NoAccounts({ workspaceId, onDone }: { workspaceId: string; onDone: () => void }) {
   const { t } = useTranslation()
   return (
     // Its own bottom padding: the dialog leaves that to the form's pinned button strip
@@ -129,7 +129,10 @@ function NoAccounts({ workspaceId }: { workspaceId: string }) {
       </DialogHeader>
       <DialogFooter>
         <Button asChild className="h-11 font-bold md:h-9">
-          <Link to={`/w/${workspaceId}/accounts`}>{t('operations.form.toAccounts')}</Link>
+          {/* The dialog's owner sits in the layout and outlives the route, so the link closes it first */}
+          <Link to={`/w/${workspaceId}/accounts`} onClick={onDone}>
+            {t('operations.form.toAccounts')}
+          </Link>
         </Button>
       </DialogFooter>
     </div>

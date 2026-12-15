@@ -47,7 +47,9 @@ export function TransferForm(props: TransferProps) {
         <DialogDescription>{t('transfers.form.needTwoAccounts')}</DialogDescription>
         <DialogFooter>
           <Button asChild className="h-11 font-bold md:h-9">
-            <Link to={`/w/${props.workspace.id}/accounts`}>{t('operations.form.toAccounts')}</Link>
+            <Link to={`/w/${props.workspace.id}/accounts`} onClick={props.onDone}>
+              {t('operations.form.toAccounts')}
+            </Link>
           </Button>
         </DialogFooter>
       </div>
