@@ -49,8 +49,19 @@ import {
 } from '@/hooks/use-category-mutations'
 import { cn } from '@/lib/utils'
 
-// The dashed tile opening a group, so a long list needs no scrolling to add to it
-export function AddCategoryTile({ workspace, parent }: { workspace: Workspace; parent: Category }) {
+// The dashed tile opening a group, so a long list needs no scrolling to add to it; in the operation form's grid
+// it is `compact`, and the form picks what it created
+export function AddCategoryTile({
+  workspace,
+  parent,
+  compact,
+  onCreated,
+}: {
+  workspace: Workspace
+  parent: Category
+  compact?: boolean
+  onCreated?: (created: Category) => void
+}) {
   const [open, setOpen] = useState(false)
   const { t } = useTranslation()
 
@@ -60,11 +71,20 @@ export function AddCategoryTile({ workspace, parent }: { workspace: Workspace; p
         <span className="flex size-14 items-center justify-center rounded-full border-[1.5px] border-dashed border-muted-foreground/30 text-muted-foreground">
           <Plus className="size-5" aria-hidden />
         </span>
-        <TileName large>{t(parent.parentId ? 'categories.addSubcategory' : 'categories.add')}</TileName>
+        <TileName large={!compact}>
+          {t(parent.parentId ? 'categories.addSubcategory' : 'categories.add')}
+        </TileName>
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <CreateForm workspace={workspace} parent={parent} onCreated={() => setOpen(false)} />
+          <CreateForm
+            workspace={workspace}
+            parent={parent}
+            onCreated={(created) => {
+              setOpen(false)
+              onCreated?.(created)
+            }}
+          />
         </DialogContent>
       </Dialog>
     </>
@@ -171,7 +191,7 @@ function CreateForm({
 }: {
   workspace: Workspace
   parent: Category
-  onCreated: () => void
+  onCreated: (created: Category) => void
 }) {
   const create = useCreateCategory(workspace.id)
   const { t } = useTranslation()
@@ -411,6 +431,8 @@ function NameForm({
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    // Portalled, but React bubbles a submit up its own tree: from the operation form it would submit that too
+    event.stopPropagation()
     onSubmit(trimmed)
   }
 

@@ -263,6 +263,7 @@ operations:
     search: Search
     searchCategories: Search categories
     noCategory: No category found.
+    manageCategories: Manage categories
     searchAccounts: Search accounts
     noAccount: No account found.
     occurredAt: Date and time

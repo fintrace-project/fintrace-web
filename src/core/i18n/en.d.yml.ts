@@ -276,6 +276,7 @@ declare const messages: {
       readonly search: "Search"
       readonly searchCategories: "Search categories"
       readonly noCategory: "No category found."
+      readonly manageCategories: "Manage categories"
       readonly searchAccounts: "Search accounts"
       readonly noAccount: "No account found."
       readonly occurredAt: "Date and time"

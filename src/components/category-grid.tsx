@@ -1,33 +1,42 @@
 import { ChevronRight } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
+import { AddCategoryTile } from '@/components/category-actions'
 import { CardHeader, EntityTile, MoreTile, TileGroup, type Ring } from '@/components/entity-tile'
-import type { Category, CategoryKind } from '@/core/api'
+import { workspaceCategories } from '@/components/workspace-sections'
+import type { Category, CategoryKind, Workspace } from '@/core/api'
 import {
   childrenOf,
   lineage,
+  rootOf,
   searchCategories,
   topLevelCategories,
   type CategorySearch,
 } from '@/core/categories'
 import { withChosen } from '@/core/recent'
 
-// Two rows of four, the last tile being More
-const TILES = 7
+// Two rows of four, the last two tiles being New category and More
+const TILES = 6
 
 // Everything in place, on one white card: the branch's top level as tiles, the recently used first; More
 // opens the whole top level, the search beside the heading finds any depth; under the grid, after a divider,
-// a group of children for each level on the way down to the chosen category
+// a group of children for each level on the way down to the chosen category. A category added from here is
+// picked; `onLeave` closes the form before its link goes to the Categories page.
 export function CategoryGrid({
+  workspace,
   categories,
   kind,
   value,
   onChange,
+  onLeave,
 }: {
+  workspace: Workspace
   categories: Category[]
   kind: CategoryKind
   value: string
   onChange: (categoryId: string) => void
+  onLeave: () => void
 }) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
@@ -66,6 +75,16 @@ export function CategoryGrid({
     />
   )
   const tile = tileOn(choose)
+  const root = rootOf(categories, kind)
+  const addTile = (parent: Category, pick: (categoryId: string) => void) => (
+    <AddCategoryTile
+      key={`add-${parent.id}`}
+      workspace={workspace}
+      parent={parent}
+      compact
+      onCreated={(created) => pick(created.id)}
+    />
+  )
 
   return (
     // A white card on the dialog's tint, as content is on the pages
@@ -78,6 +97,7 @@ export function CategoryGrid({
       />
       <div className="grid grid-cols-4 gap-x-2 gap-y-2 empty:hidden">
         {query ? found.top.map(tile) : (expanded ? top : tiles).map(tile)}
+        {!query && root && addTile(root, choose)}
         {!query && <MoreTile expanded={expanded} onToggle={toggle} />}
       </div>
       <FoundGroups found={found} tile={tile} />
@@ -100,8 +120,17 @@ export function CategoryGrid({
             }
           >
             {childrenOf(categories, parent.id).map(tileOn(onChange))}
+            {addTile(parent, onChange)}
           </TileGroup>
         ))}
+
+      <Link
+        to={workspaceCategories(workspace.id)}
+        onClick={onLeave}
+        className="flex min-h-11 items-center justify-center text-sm font-semibold text-(--ws) underline-offset-4 hover:underline"
+      >
+        {t('operations.form.manageCategories')}
+      </Link>
     </div>
   )
 }

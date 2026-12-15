@@ -297,7 +297,14 @@ function OperationForm({
       )}
 
       <div className="flex flex-col gap-2">
-        <CategoryGrid categories={categories} kind={kind} value={categoryId} onChange={setCategoryId} />
+        <CategoryGrid
+          workspace={workspace}
+          categories={categories}
+          kind={kind}
+          value={categoryId}
+          onChange={setCategoryId}
+          onLeave={onDone}
+        />
         {errorOf('categoryId') && <span className="text-xs text-destructive">{errorOf('categoryId')}</span>}
       </div>
 
