@@ -372,7 +372,9 @@ statistics:
     headlineRatio: '<b>{{total}}</b> today · <change>{{change}}</change> since the start of {{year}} ({{percent}})'
     fullYear: '{{year}} · full year'
     soFar: '{{year}} · so far'
+    allTime: 'All time · since {{year}}'
     overYear: '{{percent}} over the year'
+    overHistory: '{{percent}} since the start of {{year}}'
     start: Start
     end: End
     income: Income

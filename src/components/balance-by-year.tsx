@@ -7,7 +7,15 @@ import { Panel, Pending } from '@/components/panel'
 import type { CurrencyAmount, ConvertedAmount } from '@/core/api'
 import { seriesFigures } from '@/core/charts/windows'
 import { YearChart } from '@/core/charts/year-chart'
-import { defaultYear, yearBarsOf, yearsHeadline, type YearBar, type YearFigure } from '@/core/charts/years'
+import {
+  historyOf,
+  spanOf,
+  yearBarsOf,
+  yearsHeadline,
+  type YearBar,
+  type YearFigure,
+  type YearSpan,
+} from '@/core/charts/years'
 import { formatPercent, formatSignedPercent, formatSignedWholeMoney, formatWholeMoney } from '@/core/format'
 import { useBalanceSeries } from '@/hooks/use-balance-series'
 import { useCashflow } from '@/hooks/use-cashflow'
@@ -34,15 +42,17 @@ export function BalanceByYear() {
   )
   const filtered =
     period.kind === 'year' ? period.year : period.kind === 'month' ? period.month.slice(0, 4) : undefined
-  // All time, or a year the selection has no bar for, shows the last full year
-  const selected = bars.some((bar) => bar.year === filtered) ? filtered : defaultYear(bars)
-  const bar = bars.find((each) => each.year === selected)
+  // All time, or a year the selection has no bar for, picks no bar: the card then covers the whole history
+  const bar = bars.find((each) => each.year === filtered)
+  const selected = bar?.year
+  const span = bar ? spanOf(bar) : series.data && historyOf(series.data, figure, bars)
   const pick = (year: string) => update({ period: year })
 
-  // On a narrow screen the bars scroll: the year shown is brought into view, centred, rather than left past the edge
+  // On a narrow screen the bars scroll: the year shown is brought into view, centred, rather than left past the edge;
+  // with none shown, the latest
   const scroller = useRef<HTMLDivElement>(null)
-  const index = bars.findIndex((each) => each.year === selected)
   const count = bars.length
+  const index = selected === undefined ? count - 1 : bars.findIndex((each) => each.year === selected)
   useEffect(() => {
     const box = scroller.current
     if (!box || index < 0 || box.scrollWidth <= box.clientWidth) return
@@ -71,7 +81,11 @@ export function BalanceByYear() {
           />
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="flex min-w-0 flex-col gap-2">
-              <div ref={scroller} className="overflow-x-auto">
+              {/* Room under the year-end labels, so a scrollbar drawn over the content never covers them */}
+              <div
+                ref={scroller}
+                className="overflow-x-auto pb-3 [scrollbar-color:color-mix(in_srgb,var(--ws)_35%,transparent)_transparent] [scrollbar-width:thin]"
+              >
                 {/* Wide enough for each year's figures; past about six years the bars scroll sideways */}
                 <div style={{ minWidth: `${bars.length * 5}rem` }}>
                   <YearChartView bars={bars} selected={selected} currency={currency} onSelect={pick} />
@@ -86,7 +100,7 @@ export function BalanceByYear() {
                 </div>
               )}
             </div>
-            {bar && <YearCard bar={bar} />}
+            {span && <YearCard span={span} />}
           </div>
         </>
       )}
@@ -238,13 +252,17 @@ function Legend() {
   )
 }
 
-// The year picked: its change, start and end, and its income and expenses from Core's cashflow for that year — the
-// one account's transfers among them when one is picked, as the tab says
-function YearCard({ bar }: { bar: YearBar }) {
+// The year picked, or with none the whole history: its change, start and end, and its income and expenses from Core's
+// cashflow over the same years — the one account's transfers among them when one is picked, as the tab says
+function YearCard({ span }: { span: YearSpan }) {
   const { t } = useTranslation()
   const { workspaceId, today, accountIds, transfers, all, currency } = useStatisticsFilters()
-  const from = `${bar.year}-01-01`
-  const end = `${bar.year}-12-31`
+  const from = `${span.firstYear}-01-01`
+  const end = `${span.lastYear}-12-31`
+  const history = span.firstYear !== span.lastYear
+  const heading = history
+    ? t('statistics.years.allTime', { year: span.firstYear })
+    : t(span.current ? 'statistics.years.soFar' : 'statistics.years.fullYear', { year: span.firstYear })
   // Never before `from`: at New Year Core's today can be a year ahead of the browser's
   const last = end < today ? end : today
   const cashflow = useCashflow(workspaceId, {
@@ -278,29 +296,29 @@ function YearCard({ bar }: { bar: YearBar }) {
   ]
 
   return (
-    <section
-      aria-label={t(bar.current ? 'statistics.years.soFar' : 'statistics.years.fullYear', { year: bar.year })}
-      className="flex flex-col gap-3 rounded-2xl bg-muted/50 px-4 py-3"
-    >
-      <h3 className="text-xs font-semibold text-muted-foreground">
-        {t(bar.current ? 'statistics.years.soFar' : 'statistics.years.fullYear', { year: bar.year })}
-      </h3>
+    <section aria-label={heading} className="flex flex-col gap-3 rounded-2xl bg-muted/50 px-4 py-3">
+      <h3 className="text-xs font-semibold text-muted-foreground">{heading}</h3>
       <div className="flex flex-col gap-1">
-        <p className={cn('text-3xl leading-none font-extrabold tracking-tight', toneOf(bar.change))}>
-          {bar.change === undefined ? '—' : signedMoney(bar.change, currency)}
+        <p className={cn('text-3xl leading-none font-extrabold tracking-tight', toneOf(span.change))}>
+          {span.change === undefined ? '—' : signedMoney(span.change, currency)}
         </p>
-        {bar.changeRatio !== undefined && (
+        {span.changeRatio !== undefined && (
           <p className="text-xs text-muted-foreground">
-            {t('statistics.years.overYear', { percent: formatSignedPercent(bar.changeRatio) })}
+            {history
+              ? t('statistics.years.overHistory', {
+                  percent: formatSignedPercent(span.changeRatio),
+                  year: span.firstYear,
+                })
+              : t('statistics.years.overYear', { percent: formatSignedPercent(span.changeRatio) })}
           </p>
         )}
       </div>
       <dl className="flex items-end gap-3 text-sm">
-        {bar.start !== undefined && (
+        {span.start !== undefined && (
           <>
             <div className="flex flex-col">
               <dt className="text-xs text-muted-foreground">{t('statistics.years.start')}</dt>
-              <dd className="font-bold tabular-nums">{money(bar.start, currency)}</dd>
+              <dd className="font-bold tabular-nums">{money(span.start, currency)}</dd>
             </div>
             <span aria-hidden className="pb-0.5 text-muted-foreground">
               →
@@ -309,7 +327,7 @@ function YearCard({ bar }: { bar: YearBar }) {
         )}
         <div className="flex flex-col">
           <dt className="text-xs text-muted-foreground">{t('statistics.years.end')}</dt>
-          <dd className="font-bold tabular-nums">{money(bar.end, currency)}</dd>
+          <dd className="font-bold tabular-nums">{money(span.end, currency)}</dd>
         </div>
       </dl>
       {cashflow.error ? (

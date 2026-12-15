@@ -70,5 +70,40 @@ export function yearsHeadline(series: BalanceSeries, figure: YearFigure): YearsH
     : undefined
 }
 
-// The last full year, or the running one when it is the only one
-export const defaultYear = (bars: YearBar[]) => (bars.findLast((bar) => !bar.current) ?? bars.at(-1))?.year
+// What the side card shows: one year's bar, or the whole history when no bar is picked
+export interface YearSpan {
+  firstYear: string
+  lastYear: string
+  start: number | undefined
+  end: number
+  change: number | undefined
+  changeRatio: number | undefined
+  current: boolean
+}
+
+export const spanOf = (bar: YearBar): YearSpan => ({
+  firstYear: bar.year,
+  lastYear: bar.year,
+  start: bar.start,
+  end: bar.end,
+  change: bar.change,
+  changeRatio: bar.changeRatio,
+  current: bar.current,
+})
+
+// From the opening to today: the opening is the start, `totals` the end and the change over the whole series
+export function historyOf(series: BalanceSeries, figure: YearFigure, bars: YearBar[]): YearSpan | undefined {
+  const first = bars[0]
+  const last = bars.at(-1)
+  const totals = figureOf(series.totals, figure)
+  if (!first || !last || !totals) return undefined
+  return {
+    firstYear: first.year,
+    lastYear: last.year,
+    start: figureOf(series.opening, figure)?.total,
+    end: totals.total,
+    change: totals.change ?? undefined,
+    changeRatio: totals.changeRatio ?? undefined,
+    current: last.current,
+  }
+}
