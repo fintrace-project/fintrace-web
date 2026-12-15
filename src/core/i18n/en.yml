@@ -99,7 +99,9 @@ totals:
   convertedDetails: Each day converts at its own rate; a total's rate is their average.
   converted: '≈ {{amount}}'
   rate: '1 {{symbol}} = {{rate}}'
+  rateAndShare: '1 {{symbol}} = {{rate}} · {{share}}'
   share: '{{share}} of the total'
+  shareUnder: '<{{share}}'
 
 archive:
   archive: Archive

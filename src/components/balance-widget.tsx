@@ -138,6 +138,21 @@ export function CurrencyRow({
   const ratio = share?.share
   const foreign = share && target && target !== currency ? { share, target } : undefined
   const rate = foreign?.share.rate != null ? formatInverseRate(foreign.share.rate) : undefined
+  // A share that rounds to none, though there is some, reads "<1%"
+  const percent =
+    ratio == null
+      ? undefined
+      : ratio > 0 && ratio < 0.005
+        ? t('totals.shareUnder', { share: formatPercent(0.01) })
+        : formatPercent(ratio).replace('-', '−')
+  const rateText =
+    foreign && rate !== undefined
+      ? t('totals.rate', { symbol: currencySymbol(foreign.target), rate })
+      : undefined
+  const detail =
+    foreign && rate !== undefined && percent !== undefined
+      ? t('totals.rateAndShare', { symbol: currencySymbol(foreign.target), rate, share: percent })
+      : (rateText ?? percent)
   const row = cn(
     'relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-xl border bg-muted/50 px-2.5 py-2 text-left',
     active ? 'border-(--ws)' : 'border-transparent',
@@ -160,25 +175,17 @@ export function CurrencyRow({
       >
         {currencySymbol(currency)}
       </span>
-      {/* Both sides grow alike, so the share sits midway between them and never over either */}
-      <span className="relative flex min-w-0 flex-1 basis-0 flex-col">
+      {/* The amount keeps its width; the code and its line take what is left and truncate. The line is for the
+          eye: the sentences below say the rate and the share to a screen reader, whole. */}
+      <span className="relative flex min-w-0 flex-1 flex-col">
         <span className="text-sm font-bold">{currency}</span>
-        {foreign && rate !== undefined && (
-          <span className="text-xs whitespace-nowrap text-muted-foreground">
-            {t('totals.rate', { symbol: currencySymbol(foreign.target), rate })}
+        {detail !== undefined && (
+          <span aria-hidden className="truncate text-xs text-muted-foreground tabular-nums">
+            {detail}
           </span>
         )}
       </span>
-      {/* The bar's figure for the eye; the sentence below says it to a screen reader */}
-      {ratio != null && (
-        <span
-          aria-hidden
-          className="relative text-xs font-semibold whitespace-nowrap text-muted-foreground tabular-nums"
-        >
-          {formatPercent(ratio).replace('-', '−')}
-        </span>
-      )}
-      <span className="relative flex min-w-0 flex-1 basis-0 flex-col items-end">
+      <span className="relative flex shrink-0 flex-col items-end">
         <span className="text-row font-extrabold whitespace-nowrap">
           {whole}
           <span className="text-caption font-bold text-muted-foreground">{fraction}</span>
@@ -191,11 +198,8 @@ export function CurrencyRow({
           </span>
         )}
       </span>
-      {ratio != null && (
-        <span className="sr-only">
-          {t('totals.share', { share: formatPercent(ratio).replace('-', '−') })}
-        </span>
-      )}
+      {rateText !== undefined && <span className="sr-only">{rateText}</span>}
+      {percent !== undefined && <span className="sr-only">{t('totals.share', { share: percent })}</span>}
     </>
   )
 

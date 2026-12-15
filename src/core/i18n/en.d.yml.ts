@@ -97,7 +97,9 @@ declare const messages: {
     readonly convertedDetails: "Each day converts at its own rate; a total's rate is their average."
     readonly converted: "≈ {{amount}}"
     readonly rate: "1 {{symbol}} = {{rate}}"
+    readonly rateAndShare: "1 {{symbol}} = {{rate}} · {{share}}"
     readonly share: "{{share}} of the total"
+    readonly shareUnder: "<{{share}}"
   }
   readonly archive: {
     readonly archive: "Archive"
