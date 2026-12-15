@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { Account, Category } from '@/core/api'
 import { topLevelCategories } from '@/core/categories'
+import { COARSE, useMediaQuery } from '@/hooks/use-media-query'
 import { accentOf } from '@/lib/accent'
 import { cn } from '@/lib/utils'
 
@@ -180,6 +181,7 @@ export function CategoriesPicker({
 }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const coarse = useMediaQuery(COARSE)
   const all = categories ?? []
   const chosen = all.filter((category) => picked.includes(category.id))
   // With none picked, every top-level category, the most recently used first, as the accounts show every account
@@ -222,7 +224,10 @@ export function CategoriesPicker({
       <PopoverContent
         align="start"
         style={accentOf(workspaceId)}
-        className="w-[24rem] max-w-[calc(100vw-1rem)] gap-0 rounded-2xl p-0"
+        // Radix focuses the search on opening; on a touch screen that would bring up the keyboard unasked
+        onOpenAutoFocus={(event) => coarse && event.preventDefault()}
+        // Within the room the keyboard leaves once its search is tapped, the list giving way first
+        className="max-h-(--radix-popover-content-available-height) w-[24rem] max-w-[calc(100vw-1rem)] gap-0 rounded-2xl p-0"
       >
         <Suspense fallback={<Pending>{t('common.loading')}</Pending>}>
           {categories && (

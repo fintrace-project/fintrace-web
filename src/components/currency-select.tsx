@@ -3,6 +3,7 @@ import { useId, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { currenciesWith, currencyLabel, matchesCurrency } from '@/core/currencies'
+import { COARSE, useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 
 // A compact trigger ("EUR (€)") opening a searchable list: matches anywhere in the name, the code or the symbol
@@ -19,6 +20,7 @@ export function CurrencySelect({
 }) {
   const [open, setOpen] = useState(false)
   const { t } = useTranslation()
+  const coarse = useMediaQuery(COARSE)
   const list = currenciesWith(value)
   const selected = list.find((currency) => currency.code === value)
 
@@ -34,7 +36,13 @@ export function CurrencySelect({
         {selected ? currencyLabel(selected) : t('currency.placeholder')}
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 gap-0 p-0">
+      {/* Never taller than the room the keyboard leaves, or Radix flips it above and its search goes off screen.
+          Opening focuses the search, except on a touch screen: there the keyboard waits for a tap on it. */}
+      <PopoverContent
+        align="start"
+        onOpenAutoFocus={(event) => coarse && event.preventDefault()}
+        className="max-h-(--radix-popover-content-available-height) w-72 gap-0 p-0"
+      >
         <CurrencySearch
           value={value}
           onPick={(code) => {
@@ -76,10 +84,9 @@ function CurrencySearch({ value, onPick }: { value: string; onPick: (code: strin
 
   return (
     <>
-      <label className="flex items-center gap-2 border-b px-3">
+      <label className="flex shrink-0 items-center gap-2 border-b px-3">
         <Search className="size-4 text-muted-foreground" aria-hidden />
         <input
-          autoFocus
           role="combobox"
           aria-expanded
           aria-controls={listId}
@@ -95,7 +102,12 @@ function CurrencySearch({ value, onPick }: { value: string; onPick: (code: strin
           className="h-11 w-full bg-transparent outline-none placeholder:text-muted-foreground"
         />
       </label>
-      <ul id={listId} role="listbox" aria-label={t('currency.list')} className="max-h-72 overflow-y-auto p-1">
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label={t('currency.list')}
+        className="max-h-72 min-h-0 overflow-y-auto p-1"
+      >
         {found.length === 0 && <li className="px-2 py-3 text-muted-foreground">{t('currency.none')}</li>}
         {found.map((currency, index) => (
           <li
