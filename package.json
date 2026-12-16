@@ -14,6 +14,7 @@
     "build": "tsc -b && vite build",
     "check:bundle-limits": "node scripts/check-bundle-limits.ts",
     "check:first-paint": "playwright test",
+    "test": "vitest run",
     "typecheck": "tsc -b",
     "lint": "oxlint --deny-warnings",
     "format": "prettier --write .",
@@ -53,6 +54,7 @@
     "prettier": "^3.9.10",
     "typescript": "~6.0.2",
     "vite": "^8.3.0",
+    "vitest": "^5.1.2",
     "yaml": "^2.9.1"
   }
 }

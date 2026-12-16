@@ -7,6 +7,7 @@ import {
   ListTree,
   Pencil,
   Plus,
+  Trash2,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -31,7 +32,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
-import { fieldError, hasFieldErrors, type Category, type CategoryKind, type Workspace } from '@/core/api'
+import { fieldError, hasFieldErrors, type Category, type CategoryKind } from '@/core/api'
 import {
   categoryPath,
   childrenOf,
@@ -40,24 +41,37 @@ import {
   restorableCategories,
   searchCategories,
 } from '@/core/categories'
-import { useCategories } from '@/hooks/use-categories'
-import {
-  useArchiveCategory,
-  useCreateCategory,
-  useRestoreCategory,
-  useReviseCategory,
-} from '@/hooks/use-category-mutations'
+import type { CategoryEditor } from '@/hooks/use-category-editor'
+import { useRestoreCategory } from '@/hooks/use-category-mutations'
 import { cn } from '@/lib/utils'
+
+// An editor's action from a dialog: pending while it runs, its error kept to show, `then` once it is done
+function useSettle() {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+  const settle = async <T,>(action: () => Promise<T>, then: (result: T) => void) => {
+    setPending(true)
+    setError(null)
+    try {
+      then(await action())
+    } catch (failure) {
+      setError(failure instanceof Error ? failure : new Error(String(failure)))
+    } finally {
+      setPending(false)
+    }
+  }
+  return { pending, error, settle }
+}
 
 // The dashed tile opening a group, so a long list needs no scrolling to add to it; in the operation form's grid
 // it is `compact`, and the form picks what it created
 export function AddCategoryTile({
-  workspace,
+  editor,
   parent,
   compact,
   onCreated,
 }: {
-  workspace: Workspace
+  editor: CategoryEditor
   parent: Category
   compact?: boolean
   onCreated?: (created: Category) => void
@@ -78,7 +92,7 @@ export function AddCategoryTile({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <CreateForm
-            workspace={workspace}
+            editor={editor}
             parent={parent}
             onCreated={(created) => {
               setOpen(false)
@@ -93,20 +107,26 @@ export function AddCategoryTile({
 
 type CategoryAction = 'rename' | 'move' | 'archive'
 
-// The dialog is beside the menu, as the menu's content unmounts once an item is chosen
+// The dialog is beside the menu, as the menu's content unmounts once an item is chosen. `onGone` follows an
+// archive or a removal
 export function CategoryMenu({
+  editor,
   category,
+  categories,
   open,
   onOpenChange,
-  onArchived,
+  onGone,
 }: {
+  editor: CategoryEditor
   category: Category
+  categories: Category[]
   open: boolean
   onOpenChange: (open: boolean) => void
-  onArchived: () => void
+  onGone: () => void
 }) {
   const [dialog, setDialog] = useState<CategoryAction | null>(null)
   const { t } = useTranslation()
+  const { remove } = editor
 
   return (
     <>
@@ -128,50 +148,77 @@ export function CategoryMenu({
             <Pencil aria-hidden />
             {t('categories.rename.action')}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setDialog('move')} className="min-h-11 gap-2.5 px-2 md:min-h-9">
-            <FolderInput aria-hidden />
-            {t('categories.move.action')}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setDialog('archive')}
-            className="min-h-11 gap-2.5 px-2 md:min-h-9"
-          >
-            <Archive aria-hidden />
-            {t('categories.archive.action')}
-          </DropdownMenuItem>
+          {editor.move && (
+            <DropdownMenuItem onSelect={() => setDialog('move')} className="min-h-11 gap-2.5 px-2 md:min-h-9">
+              <FolderInput aria-hidden />
+              {t('categories.move.action')}
+            </DropdownMenuItem>
+          )}
+          {editor.archive && (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => setDialog('archive')}
+              className="min-h-11 gap-2.5 px-2 md:min-h-9"
+            >
+              <Archive aria-hidden />
+              {t('categories.archive.action')}
+            </DropdownMenuItem>
+          )}
+          {remove && (
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => {
+                remove(category)
+                onGone()
+              }}
+              className="min-h-11 gap-2.5 px-2 md:min-h-9"
+            >
+              <Trash2 aria-hidden />
+              {t('categories.remove')}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       <CategoryActionDialog
+        editor={editor}
         category={category}
+        categories={categories}
         action={dialog}
         onClose={() => setDialog(null)}
-        onArchived={onArchived}
+        onArchived={onGone}
       />
     </>
   )
 }
 
 function CategoryActionDialog({
+  editor,
   category,
+  categories,
   action,
   onClose,
   onArchived,
 }: {
+  editor: CategoryEditor
   category: Category
+  categories: Category[]
   action: CategoryAction | null
   onClose: () => void
   onArchived?: () => void
 }) {
+  const { move, archive } = editor
   return (
     <Dialog open={action !== null} onOpenChange={(open) => !open && onClose()}>
       {/* Never scrolls itself: the move's list takes what height is left and scrolls alone, or a short screen
           gets two scrollbars, one eating into the footer */}
       <DialogContent className="flex flex-col overflow-hidden">
-        {action === 'rename' && <RenameForm category={category} onRenamed={onClose} />}
-        {action === 'move' && <MoveForm category={category} onMoved={onClose} />}
-        {action === 'archive' && (
+        {action === 'rename' && <RenameForm editor={editor} category={category} onRenamed={onClose} />}
+        {action === 'move' && move && (
+          <MoveForm move={move} category={category} categories={categories} onMoved={onClose} />
+        )}
+        {action === 'archive' && archive && (
           <ArchiveConfirmation
+            archive={archive}
             category={category}
             onArchived={() => {
               onClose()
@@ -185,15 +232,15 @@ function CategoryActionDialog({
 }
 
 function CreateForm({
-  workspace,
+  editor,
   parent,
   onCreated,
 }: {
-  workspace: Workspace
+  editor: CategoryEditor
   parent: Category
   onCreated: (created: Category) => void
 }) {
-  const create = useCreateCategory(workspace.id)
+  const { pending, error, settle } = useSettle()
   const { t } = useTranslation()
 
   return (
@@ -203,36 +250,58 @@ function CreateForm({
           ? t('categories.create.subcategoryTitle', { name: parent.name })
           : t('categories.create.title')
       }
-      description={workspace.status === 'NEW' ? t('categories.create.closesImport') : undefined}
+      description={editor.createNote}
+      checkName={editor.checkName && ((name) => editor.checkName!(name, { parentId: parent.id }))}
       initial=""
-      error={create.error}
-      pending={create.isPending}
-      submitLabel={t(create.isPending ? 'categories.create.creating' : 'categories.create.action')}
-      onSubmit={(name) => create.mutate({ name, parentId: parent.id }, { onSuccess: onCreated })}
+      error={error}
+      pending={pending}
+      submitLabel={t(pending ? 'categories.create.creating' : 'categories.create.action')}
+      onSubmit={(name) => void settle(() => editor.create(parent, name), onCreated)}
     />
   )
 }
 
-function RenameForm({ category, onRenamed }: { category: Category; onRenamed: () => void }) {
-  const rename = useReviseCategory(category)
+function RenameForm({
+  editor,
+  category,
+  onRenamed,
+}: {
+  editor: CategoryEditor
+  category: Category
+  onRenamed: () => void
+}) {
+  const { pending, error, settle } = useSettle()
   const { t } = useTranslation()
 
   return (
     <NameForm
       title={t('categories.rename.title', { name: category.name })}
       initial={category.name}
-      error={rename.error}
-      pending={rename.isPending}
-      submitLabel={t(rename.isPending ? 'common.saving' : 'common.save')}
-      onSubmit={(name) => rename.mutate({ name }, { onSuccess: onRenamed })}
+      error={error}
+      pending={pending}
+      submitLabel={t(pending ? 'common.saving' : 'common.save')}
+      checkName={
+        editor.checkName &&
+        ((name) => editor.checkName!(name, { parentId: category.parentId!, selfId: category.id }))
+      }
+      onSubmit={(name) => void settle(() => editor.rename(category, name), onRenamed)}
     />
   )
 }
 
 // Mounted only while its dialog is open, so every opening starts from where the category is now
-function MoveForm({ category, onMoved }: { category: Category; onMoved: () => void }) {
-  const move = useReviseCategory(category)
-  const { data: categories = [] } = useCategories(category.workspaceId)
+function MoveForm({
+  move,
+  category,
+  categories,
+  onMoved,
+}: {
+  move: NonNullable<CategoryEditor['move']>
+  category: Category
+  categories: Category[]
+  onMoved: () => void
+}) {
+  const { pending, error, settle } = useSettle()
   const [parentId, setParentId] = useState(category.parentId!)
   const [search, setSearch] = useState('')
   const { t } = useTranslation()
@@ -286,7 +355,7 @@ function MoveForm({ category, onMoved }: { category: Category; onMoved: () => vo
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    move.mutate({ parentId }, { onSuccess: onMoved })
+    void settle(() => move(category, parentId), onMoved)
   }
 
   return (
@@ -337,7 +406,7 @@ function MoveForm({ category, onMoved }: { category: Category; onMoved: () => vo
           </>
         )}
       </div>
-      {move.error && <Problem error={move.error} />}
+      {error && <Problem error={error} />}
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline" className="h-11 md:h-9">
@@ -346,10 +415,10 @@ function MoveForm({ category, onMoved }: { category: Category; onMoved: () => vo
         </DialogClose>
         <Button
           type="submit"
-          disabled={parentId === category.parentId || move.isPending}
+          disabled={parentId === category.parentId || pending}
           className="h-11 font-bold md:h-9"
         >
-          {t(move.isPending ? 'common.saving' : 'categories.move.action')}
+          {t(pending ? 'common.saving' : 'categories.move.action')}
         </Button>
       </DialogFooter>
     </form>
@@ -376,8 +445,16 @@ function TopLevelTile({ chosen, onClick }: { chosen: boolean; onClick: () => voi
   )
 }
 
-function ArchiveConfirmation({ category, onArchived }: { category: Category; onArchived: () => void }) {
-  const archive = useArchiveCategory(category)
+function ArchiveConfirmation({
+  archive,
+  category,
+  onArchived,
+}: {
+  archive: NonNullable<CategoryEditor['archive']>
+  category: Category
+  onArchived: () => void
+}) {
+  const { pending, error, settle } = useSettle()
   const { t } = useTranslation()
 
   return (
@@ -386,7 +463,7 @@ function ArchiveConfirmation({ category, onArchived }: { category: Category; onA
         <DialogTitle>{t('categories.archive.title', { name: category.name })}</DialogTitle>
         <DialogDescription>{t('categories.archive.text')}</DialogDescription>
       </DialogHeader>
-      {archive.error && <Problem error={archive.error} />}
+      {error && <Problem error={error} />}
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline" className="h-11 md:h-9">
@@ -395,11 +472,11 @@ function ArchiveConfirmation({ category, onArchived }: { category: Category; onA
         </DialogClose>
         <Button
           type="button"
-          disabled={archive.isPending}
-          onClick={() => archive.mutate(undefined, { onSuccess: onArchived })}
+          disabled={pending}
+          onClick={() => void settle(() => archive(category), onArchived)}
           className="h-11 bg-destructive text-white hover:bg-destructive/90 md:h-9"
         >
-          {t(archive.isPending ? 'categories.archive.archiving' : 'categories.archive.action')}
+          {t(pending ? 'categories.archive.archiving' : 'categories.archive.action')}
         </Button>
       </DialogFooter>
     </div>
@@ -414,6 +491,7 @@ function NameForm({
   error,
   pending,
   submitLabel,
+  checkName,
   onSubmit,
 }: {
   title: string
@@ -422,18 +500,25 @@ function NameForm({
   error: Error | null
   pending: boolean
   submitLabel: string
+  checkName?: (name: string) => string | null
   onSubmit: (name: string) => void
 }) {
   const [name, setName] = useState(initial)
+  // Shown once a submit has been refused, not while typing
+  const [refused, setRefused] = useState<string | null>(null)
   const { t } = useTranslation()
   const trimmed = name.trim()
-  const nameError = fieldError(error, 'name')
+  const nameError = refused ?? fieldError(error, 'name')
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     // Portalled, but React bubbles a submit up its own tree: from the operation form it would submit that too
     event.stopPropagation()
-    onSubmit(trimmed)
+    const problem = checkName?.(trimmed) ?? null
+    setRefused(problem)
+    if (problem === null) {
+      onSubmit(trimmed)
+    }
   }
 
   return (
@@ -447,7 +532,10 @@ function NameForm({
           id="category-name"
           aria-invalid={!!nameError}
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value)
+            setRefused(null)
+          }}
           required
           maxLength={30}
           className="h-11"

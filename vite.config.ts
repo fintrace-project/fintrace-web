@@ -2,7 +2,8 @@ import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import type { Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
 import { parse } from 'yaml'
 
 // The UI's messages live in YAML (src/core/i18n); they reach the browser as plain JS, with no parser shipped
@@ -36,5 +37,9 @@ export default defineConfig({
   // In the local stack the BFF proxies here with the upstream's own Host, which Vite refuses unless listed.
   server: {
     allowedHosts: ['fintrace-web'],
+  },
+  // perf/ holds Playwright's specs
+  test: {
+    include: ['src/**/*.test.ts'],
   },
 })

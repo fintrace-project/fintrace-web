@@ -70,6 +70,13 @@ workspaceStatus:
   ARCHIVED: Archived
   DELETED: Deleted
 
+# Shown for Core's seeded categories in place of the name Core stores, by systemCode
+systemCategory:
+  INCOME_ROOT: Income
+  INCOME_OTHERS: Others
+  EXPENSE_ROOT: Expense
+  EXPENSE_OTHERS: Others
+
 workspaceSummary: '{{currency}} · {{status}}'
 
 currency:
@@ -218,6 +225,7 @@ categories:
   fixedText: Operations saved without a category land here. It cannot be renamed, moved or archived.
   add: New category
   addSubcategory: New subcategory
+  remove: Remove
   create:
     title: New category
     subcategoryTitle: New subcategory in {{name}}
@@ -547,12 +555,107 @@ workspaceNew:
   howToStart: How to start
   empty:
     title: Start empty
-    text: Add accounts and operations yourself.
+    text: Set up categories and accounts next.
   import:
     title: Import history
     text: Bring your records in from another app first. Possible only while the workspace is empty.
   create: Create workspace
   creating: Creating…
+  step: '{{n}} of 4'
+  next: Next
+  back: Back
+  skip: Skip
+  sending: Creating… {{sent}} of {{total}}
+  failed:
+    title: The workspace was created, but not everything in it
+    text: 'Not created:'
+    retry: Retry
+    open: Open workspace
+  # The starting tree's names, sent to Core as the new workspace's own data in the language they were drafted in
+  defaultCategories:
+    food: Food
+    groceries: Groceries
+    cafes: Cafes
+    restaurants: Restaurants
+    delivery: Delivery
+    home: Home
+    rent: Rent
+    utilities: Utilities
+    internet: Internet
+    mobilePhone: Mobile phone
+    appliances: Appliances
+    repairs: Repairs
+    transport: Transport
+    publicTransport: Public transport
+    fuel: Fuel
+    taxi: Taxi
+    parking: Parking
+    carService: Car service
+    health: Health
+    pharmacy: Pharmacy
+    doctor: Doctor
+    dental: Dental
+    fitness: Fitness
+    clothes: Clothes
+    entertainment: Entertainment
+    cinema: Cinema
+    hobbies: Hobbies
+    travel: Travel
+    flights: Flights
+    hotels: Hotels
+    excursions: Excursions
+    attractions: Attractions
+    museums: Museums
+    souvenirs: Souvenirs
+    gifts: Gifts
+    flowers: Flowers
+    celebrations: Celebrations
+    charity: Charity
+    subscriptions: Subscriptions
+    streaming: Streaming
+    software: Software
+    personalCare: Personal care
+    hairdresser: Hairdresser
+    beautySalon: Beauty salon
+    cosmetics: Cosmetics
+    accessories: Accessories
+    jewelry: Jewelry
+    education: Education
+    family: Family
+    kids: Kids
+    pets: Pets
+    partner: Partner
+    relatives: Relatives
+    feesAndTaxes: Fees and taxes
+    taxes: Taxes
+    fees: Fees
+    fines: Fines
+    documents: Documents
+    insurance: Insurance
+    salary: Salary
+    bonus: Bonus
+    freelance: Freelance
+    interest: Interest
+    investments: Investments
+    rentalIncome: Rental income
+    cashback: Cashback
+    transfer: Transfer
+  nameProblem:
+    required: Enter a name
+    tooLong: At most 30 characters
+    characters: "Start with a letter or digit; use letters, digits, spaces and - _ [ ] ( ) ' , & # @ №"
+    duplicate: A category here already has this name
+  categories:
+    expenseCaption: A starting set of expense categories. Rename, remove or add any of them before creating.
+    incomeCaption: A starting set of income categories. Rename, remove or add any of them before creating.
+    holdHint: Press and hold a category to rename or remove it.
+  accounts:
+    caption: Accounts
+    add: Add account
+    noBalance: no balance yet
+    remove: Remove {{name}}
+    confirm: Add
+    balanceProblem: A number, such as 1250.50 or -300
 
 settings:
   title: Workspace settings

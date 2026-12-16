@@ -27,6 +27,7 @@ comments. One task at a time; no running ahead.
 - **i18next** for messages, read through **react-i18next** in the UI (agreed 2026-10-30).
 - **react-cookie-consent** for the cookie notice, its own styles off (agreed 2026-10-31).
 - **Playwright** (`@playwright/test`, a dev dependency) for the checks with no backend (agreed 2026-11-01).
+- **Vitest** (a dev dependency) for unit tests of `src/core/`, run in CI (agreed 2026-12-16).
 
 Adding a library outside this list needs the owner's agreement first.
 

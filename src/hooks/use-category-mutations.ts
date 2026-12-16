@@ -21,20 +21,26 @@ export function useCreateCategory(workspaceId: string) {
   })
 }
 
-export function useReviseCategory(category: Category) {
+export function useReviseCategory(workspaceId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     // A PUT replaces the category, so whatever is not changing goes back as it was. Only a system root
     // has no parent
-    mutationFn: async (change: { name: string } | { parentId: string }) =>
+    mutationFn: async ({
+      category,
+      change,
+    }: {
+      category: Category
+      change: { name: string } | { parentId: string }
+    }) =>
       dataOf(
         await api.PUT('/api/v1/workspaces/{workspaceId}/categories/{categoryId}', {
-          params: { path: { workspaceId: category.workspaceId, categoryId: category.id } },
+          params: { path: { workspaceId, categoryId: category.id } },
           body: { name: category.name, parentId: category.parentId!, icon: category.icon, ...change },
         }),
       ),
     onSuccess: (revised) =>
-      queryClient.setQueryData<Category[]>(listKey(category.workspaceId), (list) =>
+      queryClient.setQueryData<Category[]>(listKey(workspaceId), (list) =>
         list?.map((each) => (each.id === revised.id ? revised : each)),
       ),
   })
@@ -57,19 +63,19 @@ export function useRestoreCategory(category: Category) {
   })
 }
 
-export function useArchiveCategory(category: Category) {
+export function useArchiveCategory(workspaceId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async () =>
+    mutationFn: async (category: Category) =>
       dataOf(
         await api.DELETE('/api/v1/workspaces/{workspaceId}/categories/{categoryId}', {
-          params: { path: { workspaceId: category.workspaceId, categoryId: category.id } },
+          params: { path: { workspaceId, categoryId: category.id } },
         }),
       ),
     // Refetched, as the response names only this category and its subtree went too. Not awaited: the caller's
     // own onSuccess has to run while the details of this category are still mounted
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: listKey(category.workspaceId), exact: true })
+      void queryClient.invalidateQueries({ queryKey: listKey(workspaceId), exact: true })
     },
   })
 }

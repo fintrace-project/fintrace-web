@@ -1,5 +1,14 @@
 import type { Category, CategoryKind } from '@/core/api'
+import { t } from '@/core/i18n'
 import { byTouch, latestTouch } from '@/core/recent'
+
+// A seeded category reads in the UI's language; every other name is the user's own data
+export const systemName = (code: NonNullable<Category['systemCode']>) => t(`systemCategory.${code}`)
+
+export const withSystemNames = (categories: Category[]): Category[] =>
+  categories.map((category) =>
+    category.systemCode ? { ...category, name: systemName(category.systemCode) } : category,
+  )
 
 export interface CategoryOption {
   category: Category
@@ -15,12 +24,33 @@ export const othersOf = (categories: Category[], kind: CategoryKind) =>
 const isOthers = (category: Category) =>
   category.systemCode === othersCode.INCOME || category.systemCode === othersCode.EXPENSE ? 1 : 0
 
-// Siblings by name, Others last
-const readingOrder = (a: Category, b: Category) => isOthers(a) - isOthers(b) || a.name.localeCompare(b.name)
+export type CategoryOrder = (a: Category, b: Category) => number
 
-// The ones an operation can still be filed under, in reading order
-export const childrenOf = (categories: Category[], parentId: string) =>
-  categories.filter((each) => each.parentId === parentId && !each.archived).sort(readingOrder)
+// Siblings by name, Others last
+const readingOrder: CategoryOrder = (a, b) => isOthers(a) - isOthers(b) || a.name.localeCompare(b.name)
+
+// Siblings as the list holds them, for a list whose order is meaningful on its own
+export function listedOrder(categories: Category[]): CategoryOrder {
+  const at = new Map(categories.map((category, index) => [category.id, index]))
+  return (a, b) => at.get(a.id)! - at.get(b.id)!
+}
+
+// The ones an operation can still be filed under, in reading order unless told otherwise
+export const childrenOf = (categories: Category[], parentId: string, order: CategoryOrder = readingOrder) =>
+  categories.filter((each) => each.parentId === parentId && !each.archived).sort(order)
+
+// Whether another category under this parent already has the name, case and surrounding spaces aside
+export function siblingNamed(
+  categories: Category[],
+  parentId: string,
+  name: string,
+  selfId?: string,
+): boolean {
+  const wanted = name.trim().toLocaleLowerCase()
+  return childrenOf(categories, parentId).some(
+    (each) => each.id !== selfId && each.name.trim().toLocaleLowerCase() === wanted,
+  )
+}
 
 // The categories from below the branch's root down to this one, the top level first; empty for a root
 export function lineage(categories: Category[], id: string): Category[] {

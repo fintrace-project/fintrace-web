@@ -15,6 +15,7 @@ import {
   type CategorySearch,
 } from '@/core/categories'
 import { withChosen } from '@/core/recent'
+import { useCoreCategoryEditor } from '@/hooks/use-category-editor'
 
 // Two rows of four, the last two tiles being New category and More
 const TILES = 6
@@ -39,6 +40,7 @@ export function CategoryGrid({
   onLeave: () => void
 }) {
   const { t } = useTranslation()
+  const editor = useCoreCategoryEditor(workspace)
   const [expanded, setExpanded] = useState(false)
   const [search, setSearch] = useState('')
 
@@ -76,15 +78,16 @@ export function CategoryGrid({
   )
   const tile = tileOn(choose)
   const root = rootOf(categories, kind)
-  const addTile = (parent: Category, pick: (categoryId: string) => void) => (
-    <AddCategoryTile
-      key={`add-${parent.id}`}
-      workspace={workspace}
-      parent={parent}
-      compact
-      onCreated={(created) => pick(created.id)}
-    />
-  )
+  const addTile = (parent: Category, pick: (categoryId: string) => void) =>
+    editor && (
+      <AddCategoryTile
+        key={`add-${parent.id}`}
+        editor={editor}
+        parent={parent}
+        compact
+        onCreated={(created) => pick(created.id)}
+      />
+    )
 
   return (
     // A white card on the dialog's tint, as content is on the pages

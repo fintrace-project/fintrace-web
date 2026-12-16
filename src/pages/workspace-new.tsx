@@ -1,111 +1,251 @@
-import { FileUp, Sparkles } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { Panel } from '@/components/panel'
-import { CurrencySelect } from '@/components/currency-select'
-import { Field } from '@/components/field'
 import { PageHeader } from '@/components/page-header'
 import { Problem } from '@/components/problem'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { fieldError, hasFieldErrors, type Workspace } from '@/core/api'
+import { WizardAccountsStep } from '@/components/wizard-accounts-step'
+import { WizardCategoriesStep } from '@/components/wizard-categories-step'
+import { WizardWorkspaceStep } from '@/components/wizard-workspace-step'
+import { hasFieldErrors, type Workspace } from '@/core/api'
+import { newDraft, type Draft } from '@/core/workspace-draft'
+import { apiPort, sendDraft, totalOf, type SendOutcome, type SendState } from '@/core/workspace-send'
 import { useCreateWorkspace } from '@/hooks/use-workspace-mutations'
 import { useWorkspaces } from '@/hooks/use-workspaces'
 import { cn } from '@/lib/utils'
 
-type Start = 'empty' | 'import'
+type Step = 1 | 2 | 3 | 4
+type Failure = Extract<SendOutcome, { ok: false }>
+
+const STEPS: Step[] = [1, 2, 3, 4]
+const SKIPPABLE = { 2: 'expense', 3: 'income', 4: 'accounts' } as const satisfies Record<
+  Exclude<Step, 1>,
+  keyof Draft['skipped']
+>
+
+const sentIn = (state: SendState | undefined) =>
+  state ? (state.workspaceId ? 1 : 0) + Object.keys(state.created).length : 0
 
 export function WorkspaceNewPage() {
   const create = useCreateWorkspace()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const workspaces = useWorkspaces()
   // A new workspace most likely keeps the currency of the latest one; read once, as the starting value
-  const [currency, setCurrency] = useState(() => latestCurrency(workspaces.data) ?? 'EUR')
-  const [name, setName] = useState('')
-  const [start, setStart] = useState<Start>('empty')
+  const [draft, setDraft] = useState(() => newDraft(latestCurrency(workspaces.data) ?? 'EUR'))
+  const [step, setStep] = useState<Step>(1)
+  const [sending, setSending] = useState<{ sent: number } | null>(null)
+  const [failure, setFailure] = useState<Failure | null>(null)
+  // Start empty's own create error, shown on step 1 as the Import path shows its own
+  const [sendError, setSendError] = useState<Error | null>(null)
+  // State lags a double tap within one frame; the ref does not
+  const busy = useRef(false)
   const { t } = useTranslation()
 
-  const submit = (event: FormEvent) => {
+  const name = draft.name.trim()
+  const error = create.error ?? sendError
+  const total = totalOf(draft)
+
+  const goTo = (next: Step) => {
+    if (next !== 1) {
+      setDraft((current) => ({ ...current, skipped: { ...current.skipped, [SKIPPABLE[next]]: false } }))
+    }
+    setStep(next)
+  }
+
+  const skip = () => {
+    if (step === 1) {
+      return
+    }
+    const skipped = { ...draft, skipped: { ...draft.skipped, [SKIPPABLE[step]]: true } }
+    setDraft(skipped)
+    if (step === 4) {
+      void send(skipped)
+    } else {
+      setStep((step + 1) as Step)
+    }
+  }
+
+  const submitWorkspace = (event: FormEvent) => {
     event.preventDefault()
+    if (draft.start === 'empty') {
+      goTo(2)
+      return
+    }
     create.mutate(
-      { workspaceName: name.trim(), defaultCurrency: currency },
-      {
-        onSuccess: (workspace) =>
-          navigate(start === 'import' ? `/w/${workspace.id}/import` : `/w/${workspace.id}`),
-      },
+      { workspaceName: name, defaultCurrency: draft.currency },
+      { onSuccess: (workspace) => navigate(`/w/${workspace.id}/import`) },
     )
+  }
+
+  // Skip on the last step sends the draft it has just marked, before the state holding it renders
+  const send = async (sent: Draft = draft) => {
+    if (busy.current) {
+      return
+    }
+    busy.current = true
+    const state = failure?.state
+    setSending({ sent: sentIn(state) })
+    const outcome = await sendDraft({ ...sent, name: sent.name.trim() }, apiPort, state, (count) =>
+      setSending({ sent: count }),
+    )
+    busy.current = false
+    setSending(null)
+    await queryClient.invalidateQueries({ queryKey: ['workspaces'] })
+    if (outcome.ok) {
+      void navigate(`/w/${outcome.workspaceId}`)
+    } else if (outcome.state.workspaceId === null) {
+      setFailure(null)
+      setSendError(outcome.error)
+      setStep(1)
+    } else {
+      setFailure(outcome)
+    }
   }
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader title={t('workspaceNew.title')} />
-      <Panel title={t('workspaceNew.panel')}>
-        <form onSubmit={submit} className="flex flex-col gap-5">
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,20rem)_auto]">
-            <Field
-              id="new-workspace-name"
-              label={t('common.name')}
-              error={fieldError(create.error, 'workspaceName')}
-            >
-              <Input
-                id="new-workspace-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={30}
-                placeholder={t('workspaceNew.namePlaceholder')}
-                autoFocus
-                className="h-11 bg-card"
+      {draft.start === 'empty' && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex gap-1.5" aria-hidden>
+            {STEPS.map((segment) => (
+              <span
+                key={segment}
+                className={cn('h-1 flex-1 rounded-full bg-muted', segment <= step && 'bg-foreground')}
               />
-            </Field>
-            <Field
-              id="new-workspace-currency"
-              label={t('common.defaultCurrency')}
-              error={fieldError(create.error, 'defaultCurrency')}
-            >
-              <CurrencySelect id="new-workspace-currency" value={currency} onChange={setCurrency} />
-            </Field>
+            ))}
           </div>
+          <span className="text-caption text-muted-foreground">{t('workspaceNew.step', { n: step })}</span>
+        </div>
+      )}
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-caption text-muted-foreground">
-              {t('workspaceNew.howToStart')}
-            </legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <StartOption
-                value="empty"
-                current={start}
-                onChange={setStart}
-                icon={<Sparkles />}
-                title={t('workspaceNew.empty.title')}
+      {step === 1 && (
+        <Panel title={t('workspaceNew.panel')}>
+          <form onSubmit={submitWorkspace} className="flex flex-col gap-5">
+            <WizardWorkspaceStep
+              draft={draft}
+              error={error}
+              onChange={(changed) => {
+                setDraft(changed)
+                setSendError(null)
+              }}
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="submit"
+                disabled={!name || create.isPending}
+                className="h-11 rounded-control px-5 font-bold"
               >
-                {t('workspaceNew.empty.text')}
-              </StartOption>
-              <StartOption
-                value="import"
-                current={start}
-                onChange={setStart}
-                icon={<FileUp />}
-                title={t('workspaceNew.import.title')}
-              >
-                {t('workspaceNew.import.text')}
-              </StartOption>
+                {draft.start === 'empty'
+                  ? t('workspaceNew.next')
+                  : t(create.isPending ? 'workspaceNew.creating' : 'workspaceNew.create')}
+              </Button>
+              {error && !hasFieldErrors(error) && <Problem error={error} />}
             </div>
-          </fieldset>
+          </form>
+        </Panel>
+      )}
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="submit"
-              disabled={!name.trim() || create.isPending}
-              className="h-11 rounded-control px-5 font-bold"
-            >
-              {t(create.isPending ? 'workspaceNew.creating' : 'workspaceNew.create')}
-            </Button>
-            {create.error && !hasFieldErrors(create.error) && <Problem error={create.error} />}
+      {step !== 1 && (
+        <Panel title={name}>
+          {/* Frozen once anything has gone out: a retry sends the draft as it was */}
+          <div inert={sending !== null || failure !== null}>
+            {step === 2 || step === 3 ? (
+              <WizardCategoriesStep
+                // Its own instance per branch, so the opened category and a search never carry over to the other
+                key={SKIPPABLE[step]}
+                branch={SKIPPABLE[step]}
+                tree={draft[SKIPPABLE[step]]}
+                onChange={(tree) => setDraft((current) => ({ ...current, [SKIPPABLE[step]]: tree }))}
+              />
+            ) : (
+              <WizardAccountsStep
+                accounts={draft.accounts}
+                defaultCurrency={draft.currency}
+                onChange={(accounts) => setDraft((current) => ({ ...current, accounts }))}
+              />
+            )}
           </div>
-        </form>
-      </Panel>
+
+          {failure ? (
+            <div role="alert" className="flex flex-col gap-3 rounded-xl border border-destructive/40 p-4">
+              <p className="text-sm font-bold">{t('workspaceNew.failed.title')}</p>
+              {failure.unsent.length > 0 && (
+                <p className="text-sm">
+                  {t('workspaceNew.failed.text')} {failure.unsent.join(', ')}
+                </p>
+              )}
+              <Problem error={failure.error} />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={sending !== null}
+                  onClick={() => void navigate(`/w/${failure.state.workspaceId}`)}
+                  className="h-11"
+                >
+                  {t('workspaceNew.failed.open')}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={sending !== null}
+                  onClick={() => void send()}
+                  className="h-11 font-bold"
+                >
+                  {sending
+                    ? t('workspaceNew.sending', { sent: sending.sent, total })
+                    : t('workspaceNew.failed.retry')}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <WizardFooter
+              disabled={sending !== null}
+              label={
+                sending
+                  ? t('workspaceNew.sending', { sent: sending.sent, total })
+                  : t(step === 4 ? 'workspaceNew.create' : 'workspaceNew.next')
+              }
+              onBack={() => goTo((step - 1) as Step)}
+              onSkip={skip}
+              onNext={() => (step === 4 ? void send() : goTo((step + 1) as Step))}
+            />
+          )}
+        </Panel>
+      )}
+    </div>
+  )
+}
+
+function WizardFooter({
+  disabled,
+  label,
+  onBack,
+  onSkip,
+  onNext,
+}: {
+  disabled: boolean
+  label: string
+  onBack: () => void
+  onSkip: () => void
+  onNext: () => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+      <Button type="button" variant="outline" disabled={disabled} onClick={onBack} className="h-11">
+        {t('workspaceNew.back')}
+      </Button>
+      <span className="flex-1" />
+      <Button type="button" variant="ghost" disabled={disabled} onClick={onSkip} className="h-11">
+        {t('workspaceNew.skip')}
+      </Button>
+      <Button type="button" disabled={disabled} onClick={onNext} className="h-11 px-5 font-bold">
+        {label}
+      </Button>
     </div>
   )
 }
@@ -115,43 +255,3 @@ const latestCurrency = (workspaces: Workspace[] | undefined) =>
     (latest, each) => (!latest || each.createdAt > latest.createdAt ? each : latest),
     undefined,
   )?.defaultCurrency
-
-function StartOption({
-  value,
-  current,
-  onChange,
-  icon,
-  title,
-  children,
-}: {
-  value: Start
-  current: Start
-  onChange: (value: Start) => void
-  icon: ReactNode
-  title: string
-  children: ReactNode
-}) {
-  const checked = value === current
-  return (
-    <label
-      className={cn(
-        'flex cursor-pointer gap-3 rounded-xl border bg-card p-4 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 [&_svg]:size-5 [&_svg]:shrink-0',
-        checked && 'border-foreground',
-      )}
-    >
-      <input
-        type="radio"
-        name="start"
-        value={value}
-        checked={checked}
-        onChange={() => onChange(value)}
-        className="sr-only"
-      />
-      <span className={cn('mt-0.5 text-muted-foreground', checked && 'text-foreground')}>{icon}</span>
-      <span className="flex flex-col gap-1">
-        <span className="text-sm font-bold">{title}</span>
-        <span className="text-caption text-muted-foreground">{children}</span>
-      </span>
-    </label>
-  )
-}
