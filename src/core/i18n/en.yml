@@ -220,9 +220,9 @@ anchors:
 categories:
   childCount_one: '{{count, number}} subcategory'
   childCount_other: '{{count, number}} subcategories'
-  holdHint: Press and hold a category to rename, move or archive it.
+  holdHint: Press and hold a category to edit, move or archive it.
   actions: Actions for {{name}}
-  fixedText: Operations saved without a category land here. It cannot be renamed, moved or archived.
+  fixedText: Operations saved without a category land here. It cannot be edited, moved or archived.
   add: New category
   addSubcategory: New subcategory
   remove: Remove
@@ -232,9 +232,9 @@ categories:
     closesImport: Adding a category closes import for this workspace for good.
     action: Add
     creating: Adding…
-  rename:
-    action: Rename
-    title: Rename {{name}}
+  edit:
+    action: Edit
+    title: Edit {{name}}
   move:
     action: Move
     title: Move {{name}}
@@ -646,9 +646,9 @@ workspaceNew:
     characters: "Start with a letter or digit; use letters, digits, spaces and - _ [ ] ( ) ' , & # @ №"
     duplicate: A category here already has this name
   categories:
-    expenseCaption: A starting set of expense categories. Rename, remove or add any of them before creating.
-    incomeCaption: A starting set of income categories. Rename, remove or add any of them before creating.
-    holdHint: Press and hold a category to rename or remove it.
+    expenseCaption: A starting set of expense categories. Edit, remove or add any of them before creating.
+    incomeCaption: A starting set of income categories. Edit, remove or add any of them before creating.
+    holdHint: Press and hold a category to edit or remove it.
   accounts:
     caption: Accounts
     add: Add account
@@ -753,3 +753,169 @@ entities:
   TRANSFER_other: '{{count, number}} transfers'
   BALANCE_ANCHOR_one: '{{count, number}} recorded balance'
   BALANCE_ANCHOR_other: '{{count, number}} recorded balances'
+# One label per name in Core's icon set (§4.7, Icons), grouped and ordered as Core's icons.yml: what a screen
+# reader says for an icon and what the picker's search reads. Until Core's /icons is in a pinned release, this
+# block is the web UI's list of names.
+iconNames:
+  general:
+    income: Income
+    expense: Expense
+    others: Others
+    misc: Miscellaneous
+  finance:
+    card: Card
+    account: Bank account
+    safe: Safe
+    cash: Cash
+    wallet: Wallet
+    savings: Savings
+    interest: Interest
+    loan: Loan
+    insurance: Insurance
+    investment: Investments
+    crypto: Crypto
+    taxes: Taxes
+    fines: Fines
+    fees: Fees
+    exchange: Exchange
+    refund: Refund
+    cashback: Cashback
+  work:
+    salary: Salary
+    freelance: Freelance
+    bonus: Bonus
+    business: Business
+    rental: Rental income
+    pension: Pension
+  food:
+    groceries: Groceries
+    restaurant: Restaurant
+    cafe: Cafe
+    fast-food: Fast food
+    bakery: Bakery
+    sweets: Sweets
+    lunch: Lunch
+    fruit: Fruit
+    delivery: Delivery
+    alcohol: Alcohol
+    bar: Bar
+  transport:
+    public-transport: Public transport
+    train: Train
+    tram: Tram
+    taxi: Taxi
+    vehicle: Car
+    fuel: Fuel
+    parking: Parking
+    car-service: Car service
+    bike: Bike
+    flight: Flight
+    ferry: Ferry
+  travel:
+    trip: Trip
+    hotel: Hotel
+    sightseeing: Sightseeing
+    abroad: Abroad
+    camping: Camping
+    museum: Museum
+  home:
+    house: House
+    rent: Rent
+    utilities: Utilities
+    water: Water
+    heating: Heating
+    internet: Internet
+    phone: Mobile phone
+    tv: TV
+    furniture: Furniture
+    repair: Repairs
+    renovation: Renovation
+    appliances: Appliances
+    garden: Garden
+    bills: Bills
+  health:
+    medical: Health
+    doctor: Doctor
+    hospital: Hospital
+    pharmacy: Pharmacy
+    vaccination: Vaccination
+    dental: Dental
+    optics: Optics
+    therapy: Therapy
+    fitness: Fitness
+  personal:
+    beauty: Beauty
+    smoking: Smoking
+    documents: Documents
+  shopping:
+    clothes: Clothes
+    shoes: Shoes
+    accessories: Accessories
+    jewelry: Jewelry
+    purchases: Purchases
+    electronics: Electronics
+    gadgets: Gadgets
+    parcels: Parcels
+  family:
+    kids: Kids
+    toys: Toys
+    school: School
+    pets: Pets
+    pet-supplies: Pet supplies
+    relatives: Relatives
+    partner: Partner
+    men: Men
+    women: Women
+    couple: Couple
+    family: Family
+  leisure:
+    education: Education
+    books: Books
+    photo: Photo
+    hobby: Hobby
+    hiking: Hiking
+    flowers: Flowers
+  entertainment:
+    events: Events
+    cinema: Cinema
+    theatre: Theatre
+    concerts: Concerts
+    games: Games
+    party: Party
+    sport-events: Sport events
+    nightlife: Nightlife
+    attractions: Attractions
+  online:
+    shopping: Online shopping
+    subscriptions: Subscriptions
+    streaming: Streaming
+    music: Music
+    apps: Apps
+    cloud: Cloud
+    software: Software
+    hosting: Hosting
+    ai: AI
+  giving:
+    charity: Charity
+    religion: Religion
+    gift: Gift
+    flowers: Bouquet
+iconPicker:
+  open: Choose an icon
+  current: 'Icon: {{label}}'
+  none: No icon
+  search: Search icons, e.g. food, taxi, rent
+  searchLabel: Search icons
+  chipsLabel: Icon groups
+  empty: No icons match
+  chips:
+    all: All
+    money: Money
+    work: Work
+    food: Food
+    transport: Transport
+    home: Home
+    health: Health
+    leisure: Leisure
+    shopping: Shopping
+    people: People

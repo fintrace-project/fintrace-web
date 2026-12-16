@@ -146,13 +146,13 @@ const DEFAULT_EXPENSE: DefaultCategory[] = [
       { name: 'excursions', icon: 'icon.travel.sightseeing' },
       { name: 'attractions', icon: 'icon.entertainment.attractions' },
       { name: 'museums', icon: 'icon.travel.museum' },
-      { name: 'souvenirs', icon: 'icon.shopping.gift' },
+      { name: 'souvenirs', icon: 'icon.giving.gift' },
       { name: 'documents', icon: 'icon.personal.documents' },
     ],
   },
   {
     name: 'gifts',
-    icon: 'icon.shopping.gift',
+    icon: 'icon.giving.gift',
     children: [
       { name: 'celebrations', icon: 'icon.entertainment.party' },
       { name: 'flowers', icon: 'icon.leisure.flowers' },
@@ -177,7 +177,7 @@ const DEFAULT_INCOME: DefaultCategory[] = [
   { name: 'bonus', icon: 'icon.work.bonus' },
   { name: 'freelance', icon: 'icon.work.freelance' },
   { name: 'transfer', icon: 'icon.finance.exchange' },
-  { name: 'gifts', icon: 'icon.shopping.gift' },
+  { name: 'gifts', icon: 'icon.giving.gift' },
   { name: 'interest', icon: 'icon.finance.interest' },
   { name: 'cashback', icon: 'icon.finance.cashback' },
   { name: 'investments', icon: 'icon.finance.investment' },
@@ -224,11 +224,15 @@ export function addCategory(
   )
 }
 
-export function renameCategory(tree: DraftCategory[], key: string, name: string): DraftCategory[] {
+export function editCategory(
+  tree: DraftCategory[],
+  key: string,
+  change: { name: string; icon: string | null },
+): DraftCategory[] {
   return tree.map((category) =>
     category.key === key
-      ? { ...category, name }
-      : { ...category, children: renameCategory(category.children, key, name) },
+      ? { ...category, ...change }
+      : { ...category, children: editCategory(category.children, key, change) },
   )
 }
 

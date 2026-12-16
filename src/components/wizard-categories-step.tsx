@@ -8,7 +8,7 @@ import {
   draftRootId,
   nameProblem,
   removeCategory,
-  renameCategory,
+  editCategory,
   type DraftCategory,
 } from '@/core/workspace-draft'
 import type { CategoryEditor } from '@/hooks/use-category-editor'
@@ -33,14 +33,14 @@ export function WizardCategoriesStep({
   const opened = categories.find((each) => each.id === openedId && each.parentId)
 
   const editor: CategoryEditor = {
-    create: async (parent, name) => {
+    create: async (parent, name, icon) => {
       const key = crypto.randomUUID()
       const parentKey = parent.id === draftRootId(kind) ? null : parent.id
-      const next = addCategory(tree, parentKey, { key, name, icon: null, children: [] })
+      const next = addCategory(tree, parentKey, { key, name, icon, children: [] })
       onChange(next)
       return draftCategories(next, kind).find((each) => each.id === key)!
     },
-    rename: async (category, name) => onChange(renameCategory(tree, category.id, name)),
+    edit: async (category, change) => onChange(editCategory(tree, category.id, change)),
     remove: (category) => onChange(removeCategory(tree, category.id)),
     checkName: (name, { parentId, selfId }) => {
       const problem =

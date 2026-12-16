@@ -42,6 +42,7 @@ import {
   Hospital,
   Hotel,
   MapPin,
+  Mars,
   Martini,
   Monitor,
   Mountain,
@@ -53,6 +54,7 @@ import {
   Pizza,
   ReceiptText,
   Repeat,
+  Rose,
   Sandwich,
   School,
   Server,
@@ -75,6 +77,10 @@ import {
   TvMinimalPlay,
   Undo2,
   Users,
+  UsersRound,
+  Vault,
+  Venus,
+  VenusAndMars,
   WashingMachine,
   Watch,
   Wine,
@@ -85,6 +91,7 @@ import type { ReactElement } from 'react'
 // The rest of Core's icon set, loaded only once something shows one of these names (entity-icons.tsx)
 export const MORE_ENTITY_ICONS: ReadonlyMap<string, ReactElement> = new Map(
   Object.entries({
+    'icon.finance.safe': <Vault />,
     'icon.finance.investment': <TrendingUp />,
     'icon.finance.crypto': <Bitcoin />,
     'icon.finance.taxes': <ReceiptText />,
@@ -152,6 +159,10 @@ export const MORE_ENTITY_ICONS: ReadonlyMap<string, ReactElement> = new Map(
     'icon.family.pet-supplies': <Bone />,
     'icon.family.relatives': <Users />,
     'icon.family.partner': <Heart />,
+    'icon.family.men': <Mars />,
+    'icon.family.women': <Venus />,
+    'icon.family.couple': <VenusAndMars />,
+    'icon.family.family': <UsersRound />,
 
     'icon.leisure.photo': <Camera />,
     'icon.leisure.hobby': <Palette />,
@@ -178,5 +189,6 @@ export const MORE_ENTITY_ICONS: ReadonlyMap<string, ReactElement> = new Map(
 
     'icon.giving.charity': <HandHeart />,
     'icon.giving.religion': <Church />,
+    'icon.giving.flowers': <Rose />,
   }),
 )

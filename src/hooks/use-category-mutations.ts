@@ -6,7 +6,7 @@ const listKey = (workspaceId: string) => ['workspaces', workspaceId, 'categories
 export function useCreateCategory(workspaceId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { name: string; parentId: string }) =>
+    mutationFn: async (body: { name: string; parentId: string; icon: string | null }) =>
       dataOf(
         await api.POST('/api/v1/workspaces/{workspaceId}/categories', {
           params: { path: { workspaceId } },
@@ -31,7 +31,7 @@ export function useReviseCategory(workspaceId: string) {
       change,
     }: {
       category: Category
-      change: { name: string } | { parentId: string }
+      change: { name: string; icon: string | null } | { parentId: string }
     }) =>
       dataOf(
         await api.PUT('/api/v1/workspaces/{workspaceId}/categories/{categoryId}', {

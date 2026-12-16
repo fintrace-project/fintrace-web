@@ -110,6 +110,15 @@ describe('sendDraft', () => {
     expect(categoryNamed(calls, 'Lottery')).toEqual({ name: 'Lottery', parentId: 'root-EXPENSE', icon: null })
   })
 
+  test('sends the icon chosen for an added category', async () => {
+    const draft = draftWithAccounts()
+    draft.expense.push({ key: 'lottery', name: 'Lottery', icon: 'icon.entertainment.games', children: [] })
+    const { port, calls } = fakePort()
+    await sendDraft(draft, port)
+
+    expect(categoryNamed(calls, 'Lottery')?.icon).toBe('icon.entertainment.games')
+  })
+
   test('sends accounts with their balance as a number', async () => {
     const { port, calls } = fakePort()
     await sendDraft(draftWithAccounts(), port)

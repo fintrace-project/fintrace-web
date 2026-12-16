@@ -226,9 +226,9 @@ declare const messages: {
   readonly categories: {
     readonly childCount_one: "{{count, number}} subcategory"
     readonly childCount_other: "{{count, number}} subcategories"
-    readonly holdHint: "Press and hold a category to rename, move or archive it."
+    readonly holdHint: "Press and hold a category to edit, move or archive it."
     readonly actions: "Actions for {{name}}"
-    readonly fixedText: "Operations saved without a category land here. It cannot be renamed, moved or archived."
+    readonly fixedText: "Operations saved without a category land here. It cannot be edited, moved or archived."
     readonly add: "New category"
     readonly addSubcategory: "New subcategory"
     readonly remove: "Remove"
@@ -239,9 +239,9 @@ declare const messages: {
       readonly action: "Add"
       readonly creating: "Adding…"
     }
-    readonly rename: {
-      readonly action: "Rename"
-      readonly title: "Rename {{name}}"
+    readonly edit: {
+      readonly action: "Edit"
+      readonly title: "Edit {{name}}"
     }
     readonly move: {
       readonly action: "Move"
@@ -679,9 +679,9 @@ declare const messages: {
       readonly duplicate: "A category here already has this name"
     }
     readonly categories: {
-      readonly expenseCaption: "A starting set of expense categories. Rename, remove or add any of them before creating."
-      readonly incomeCaption: "A starting set of income categories. Rename, remove or add any of them before creating."
-      readonly holdHint: "Press and hold a category to rename or remove it."
+      readonly expenseCaption: "A starting set of expense categories. Edit, remove or add any of them before creating."
+      readonly incomeCaption: "A starting set of income categories. Edit, remove or add any of them before creating."
+      readonly holdHint: "Press and hold a category to edit or remove it."
     }
     readonly accounts: {
       readonly caption: "Accounts"
@@ -795,6 +795,187 @@ declare const messages: {
     readonly TRANSFER_other: "{{count, number}} transfers"
     readonly BALANCE_ANCHOR_one: "{{count, number}} recorded balance"
     readonly BALANCE_ANCHOR_other: "{{count, number}} recorded balances"
+  }
+  readonly iconNames: {
+    readonly general: {
+      readonly income: "Income"
+      readonly expense: "Expense"
+      readonly others: "Others"
+      readonly misc: "Miscellaneous"
+    }
+    readonly finance: {
+      readonly card: "Card"
+      readonly account: "Bank account"
+      readonly safe: "Safe"
+      readonly cash: "Cash"
+      readonly wallet: "Wallet"
+      readonly savings: "Savings"
+      readonly interest: "Interest"
+      readonly loan: "Loan"
+      readonly insurance: "Insurance"
+      readonly investment: "Investments"
+      readonly crypto: "Crypto"
+      readonly taxes: "Taxes"
+      readonly fines: "Fines"
+      readonly fees: "Fees"
+      readonly exchange: "Exchange"
+      readonly refund: "Refund"
+      readonly cashback: "Cashback"
+    }
+    readonly work: {
+      readonly salary: "Salary"
+      readonly freelance: "Freelance"
+      readonly bonus: "Bonus"
+      readonly business: "Business"
+      readonly rental: "Rental income"
+      readonly pension: "Pension"
+    }
+    readonly food: {
+      readonly groceries: "Groceries"
+      readonly restaurant: "Restaurant"
+      readonly cafe: "Cafe"
+      readonly "fast-food": "Fast food"
+      readonly bakery: "Bakery"
+      readonly sweets: "Sweets"
+      readonly lunch: "Lunch"
+      readonly fruit: "Fruit"
+      readonly delivery: "Delivery"
+      readonly alcohol: "Alcohol"
+      readonly bar: "Bar"
+    }
+    readonly transport: {
+      readonly "public-transport": "Public transport"
+      readonly train: "Train"
+      readonly tram: "Tram"
+      readonly taxi: "Taxi"
+      readonly vehicle: "Car"
+      readonly fuel: "Fuel"
+      readonly parking: "Parking"
+      readonly "car-service": "Car service"
+      readonly bike: "Bike"
+      readonly flight: "Flight"
+      readonly ferry: "Ferry"
+    }
+    readonly travel: {
+      readonly trip: "Trip"
+      readonly hotel: "Hotel"
+      readonly sightseeing: "Sightseeing"
+      readonly abroad: "Abroad"
+      readonly camping: "Camping"
+      readonly museum: "Museum"
+    }
+    readonly home: {
+      readonly house: "House"
+      readonly rent: "Rent"
+      readonly utilities: "Utilities"
+      readonly water: "Water"
+      readonly heating: "Heating"
+      readonly internet: "Internet"
+      readonly phone: "Mobile phone"
+      readonly tv: "TV"
+      readonly furniture: "Furniture"
+      readonly repair: "Repairs"
+      readonly renovation: "Renovation"
+      readonly appliances: "Appliances"
+      readonly garden: "Garden"
+      readonly bills: "Bills"
+    }
+    readonly health: {
+      readonly medical: "Health"
+      readonly doctor: "Doctor"
+      readonly hospital: "Hospital"
+      readonly pharmacy: "Pharmacy"
+      readonly vaccination: "Vaccination"
+      readonly dental: "Dental"
+      readonly optics: "Optics"
+      readonly therapy: "Therapy"
+      readonly fitness: "Fitness"
+    }
+    readonly personal: {
+      readonly beauty: "Beauty"
+      readonly smoking: "Smoking"
+      readonly documents: "Documents"
+    }
+    readonly shopping: {
+      readonly clothes: "Clothes"
+      readonly shoes: "Shoes"
+      readonly accessories: "Accessories"
+      readonly jewelry: "Jewelry"
+      readonly purchases: "Purchases"
+      readonly electronics: "Electronics"
+      readonly gadgets: "Gadgets"
+      readonly parcels: "Parcels"
+    }
+    readonly family: {
+      readonly kids: "Kids"
+      readonly toys: "Toys"
+      readonly school: "School"
+      readonly pets: "Pets"
+      readonly "pet-supplies": "Pet supplies"
+      readonly relatives: "Relatives"
+      readonly partner: "Partner"
+      readonly men: "Men"
+      readonly women: "Women"
+      readonly couple: "Couple"
+      readonly family: "Family"
+    }
+    readonly leisure: {
+      readonly education: "Education"
+      readonly books: "Books"
+      readonly photo: "Photo"
+      readonly hobby: "Hobby"
+      readonly hiking: "Hiking"
+      readonly flowers: "Flowers"
+    }
+    readonly entertainment: {
+      readonly events: "Events"
+      readonly cinema: "Cinema"
+      readonly theatre: "Theatre"
+      readonly concerts: "Concerts"
+      readonly games: "Games"
+      readonly party: "Party"
+      readonly "sport-events": "Sport events"
+      readonly nightlife: "Nightlife"
+      readonly attractions: "Attractions"
+    }
+    readonly online: {
+      readonly shopping: "Online shopping"
+      readonly subscriptions: "Subscriptions"
+      readonly streaming: "Streaming"
+      readonly music: "Music"
+      readonly apps: "Apps"
+      readonly cloud: "Cloud"
+      readonly software: "Software"
+      readonly hosting: "Hosting"
+      readonly ai: "AI"
+    }
+    readonly giving: {
+      readonly charity: "Charity"
+      readonly religion: "Religion"
+      readonly gift: "Gift"
+      readonly flowers: "Bouquet"
+    }
+  }
+  readonly iconPicker: {
+    readonly open: "Choose an icon"
+    readonly current: "Icon: {{label}}"
+    readonly none: "No icon"
+    readonly search: "Search icons, e.g. food, taxi, rent"
+    readonly searchLabel: "Search icons"
+    readonly chipsLabel: "Icon groups"
+    readonly empty: "No icons match"
+    readonly chips: {
+      readonly all: "All"
+      readonly money: "Money"
+      readonly work: "Work"
+      readonly food: "Food"
+      readonly transport: "Transport"
+      readonly home: "Home"
+      readonly health: "Health"
+      readonly leisure: "Leisure"
+      readonly shopping: "Shopping"
+      readonly people: "People"
+    }
   }
 }
 export default messages

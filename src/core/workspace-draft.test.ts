@@ -7,7 +7,7 @@ import {
   nameProblem,
   newDraft,
   removeCategory,
-  renameCategory,
+  editCategory,
   type Draft,
   type DraftCategory,
 } from './workspace-draft'
@@ -100,7 +100,7 @@ describe('newDraft', () => {
       ['Bonus', 'icon.work.bonus'],
       ['Freelance', 'icon.work.freelance'],
       ['Transfer', 'icon.finance.exchange'],
-      ['Gifts', 'icon.shopping.gift'],
+      ['Gifts', 'icon.giving.gift'],
       ['Interest', 'icon.finance.interest'],
       ['Cashback', 'icon.finance.cashback'],
       ['Investments', 'icon.finance.investment'],
@@ -135,11 +135,18 @@ describe('tree operations', () => {
     expect(added[0]!.children.map((category) => category.name)).toEqual(['Groceries', 'Cafes', 'Bakery'])
   })
 
-  test('rename changes only the named category', () => {
-    const renamed = renameCategory(sample(), 'cafes', 'Coffee')
-    expect(renamed[0]!.name).toBe('Food')
-    expect(renamed[0]!.children.map((category) => category.name)).toEqual(['Groceries', 'Coffee'])
-    expect(renamed[1]!.name).toBe('Health')
+  test('edit changes only the named category', () => {
+    const edited = editCategory(sample(), 'cafes', { name: 'Coffee', icon: 'icon.food.bakery' })
+    expect(edited[0]!.name).toBe('Food')
+    expect(edited[0]!.children.map((category) => category.name)).toEqual(['Groceries', 'Coffee'])
+    expect(edited[0]!.children[1]!.icon).toBe('icon.food.bakery')
+    expect(edited[1]!.name).toBe('Health')
+  })
+
+  test('edit clears an icon', () => {
+    const edited = editCategory(sample(), 'food', { name: 'Food', icon: null })
+    expect(edited[0]!.icon).toBeNull()
+    expect(edited[0]!.children).toHaveLength(2)
   })
 
   test('removing a parent removes its children', () => {
@@ -156,7 +163,7 @@ describe('tree operations', () => {
     const tree = sample()
     const before = structuredClone(tree)
     addCategory(tree, 'food', leaf('new', 'Bakery'))
-    renameCategory(tree, 'cafes', 'Coffee')
+    editCategory(tree, 'cafes', { name: 'Coffee', icon: null })
     removeCategory(tree, 'groceries')
     expect(tree).toEqual(before)
   })

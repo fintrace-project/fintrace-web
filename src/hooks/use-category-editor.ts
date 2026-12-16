@@ -11,8 +11,8 @@ export interface NamePlace {
 // What the category tiles can do to the categories they show, and where it lands: Core for a workspace's
 // categories, a draft for a new workspace's. Each action settles once done, and fails with what to show.
 export interface CategoryEditor {
-  create: (parent: Category, name: string) => Promise<Category>
-  rename: (category: Category, name: string) => Promise<unknown>
+  create: (parent: Category, name: string, icon: string | null) => Promise<Category>
+  edit: (category: Category, change: { name: string; icon: string | null }) => Promise<unknown>
   // Each left out, the menu offers no such item
   move?: (category: Category, parentId: string) => Promise<unknown>
   // Asked first, and undone from the Archived list
@@ -38,8 +38,8 @@ export function useCoreCategoryEditor(workspace: Workspace): CategoryEditor | nu
     return null
   }
   return {
-    create: (parent, name) => create.mutateAsync({ name, parentId: parent.id }),
-    rename: (category, name) => revise.mutateAsync({ category, change: { name } }),
+    create: (parent, name, icon) => create.mutateAsync({ name, parentId: parent.id, icon }),
+    edit: (category, change) => revise.mutateAsync({ category, change }),
     move: (category, parentId) => revise.mutateAsync({ category, change: { parentId } }),
     archive: (category) => archive.mutateAsync(category),
     createNote: workspace.status === 'NEW' ? t('categories.create.closesImport') : undefined,

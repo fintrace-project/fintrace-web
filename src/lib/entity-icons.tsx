@@ -96,7 +96,6 @@ export const ENTITY_ICONS: ReadonlyMap<string, ReactElement> = new Map(
 
     'icon.shopping.clothes': <Shirt />,
     'icon.shopping.purchases': <ShoppingBag />,
-    'icon.shopping.gift': <Gift />,
 
     'icon.family.kids': <Baby />,
     'icon.family.pets': <PawPrint />,
@@ -106,5 +105,7 @@ export const ENTITY_ICONS: ReadonlyMap<string, ReactElement> = new Map(
 
     'icon.entertainment.events': <Ticket />,
     'icon.entertainment.games': <Gamepad2 />,
+
+    'icon.giving.gift': <Gift />,
   }),
 )
