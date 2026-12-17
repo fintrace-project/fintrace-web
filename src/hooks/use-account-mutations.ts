@@ -4,7 +4,12 @@ import { api, dataOf, type Account } from '@/core/api'
 export function useCreateAccount(workspaceId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { name: string; currency: string; initialBalance: number | null }) =>
+    mutationFn: async (body: {
+      name: string
+      icon: string | null
+      currency: string
+      initialBalance: number | null
+    }) =>
       dataOf(
         await api.POST('/api/v1/workspaces/{workspaceId}/accounts', {
           params: { path: { workspaceId } },
@@ -20,25 +25,24 @@ export function useCreateAccount(workspaceId: string) {
   })
 }
 
-// Renaming, archiving and restoring leave the balance as it was, so the account Core answers with is all that changes
+// Editing, archiving and restoring leave the balance as it was, so the account Core answers with is all that changes
 function replaceInList(queryClient: QueryClient, account: Account) {
   queryClient.setQueryData<Account[]>(['workspaces', account.workspaceId, 'accounts'], (list) =>
     list?.map((each) => (each.id === account.id ? account : each)),
   )
 }
 
-export function useRenameAccount(account: Account) {
+export function useReviseAccount(account: Account) {
   const queryClient = useQueryClient()
   return useMutation({
-    // A PUT replaces the account, so the icon goes back as it was
-    mutationFn: async (name: string) =>
+    mutationFn: async (body: { name: string; icon: string | null }) =>
       dataOf(
         await api.PUT('/api/v1/workspaces/{workspaceId}/accounts/{accountId}', {
           params: { path: { workspaceId: account.workspaceId, accountId: account.id } },
-          body: { name, icon: account.icon },
+          body,
         }),
       ),
-    onSuccess: (renamed) => replaceInList(queryClient, renamed),
+    onSuccess: (revised) => replaceInList(queryClient, revised),
   })
 }
 

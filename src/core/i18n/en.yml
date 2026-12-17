@@ -188,9 +188,9 @@ accounts:
     action: Add account
     creating: Adding…
   actions: Actions for {{name}}
-  rename:
-    action: Rename
-    title: Rename {{name}}
+  edit:
+    action: Edit
+    title: Edit {{name}}
   archive: Archive
   archived:
     title: Archived

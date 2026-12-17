@@ -190,9 +190,9 @@ declare const messages: {
       readonly creating: "Adding…"
     }
     readonly actions: "Actions for {{name}}"
-    readonly rename: {
-      readonly action: "Rename"
-      readonly title: "Rename {{name}}"
+    readonly edit: {
+      readonly action: "Edit"
+      readonly title: "Edit {{name}}"
     }
     readonly archive: "Archive"
     readonly archived: {

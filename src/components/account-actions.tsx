@@ -1,31 +1,23 @@
 import { Archive, ArchiveRestore, EllipsisVertical, Pencil } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Field } from '@/components/field'
+import { AccountForm } from '@/components/account-form'
 import { Problem } from '@/components/problem'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
-import { fieldError, hasFieldErrors, type Account } from '@/core/api'
-import { useRenameAccount, useSetAccountArchived } from '@/hooks/use-account-mutations'
+import type { Account } from '@/core/api'
+import { useReviseAccount, useSetAccountArchived } from '@/hooks/use-account-mutations'
 
 // An active account's menu. Archiving is reversible, so it takes one click and no confirmation; the
 // archived list below is its undo
 export function AccountMenu({ account }: { account: Account }) {
-  const [renaming, setRenaming] = useState(false)
+  const [editing, setEditing] = useState(false)
   const setArchived = useSetAccountArchived(account)
   const { t } = useTranslation()
 
@@ -44,9 +36,9 @@ export function AccountMenu({ account }: { account: Account }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem onSelect={() => setRenaming(true)} className="min-h-11 gap-2.5 px-2 md:min-h-9">
+          <DropdownMenuItem onSelect={() => setEditing(true)} className="min-h-11 gap-2.5 px-2 md:min-h-9">
             <Pencil aria-hidden />
-            {t('accounts.rename.action')}
+            {t('accounts.edit.action')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setArchived.mutate(true)}
@@ -58,9 +50,9 @@ export function AccountMenu({ account }: { account: Account }) {
         </DropdownMenuContent>
       </DropdownMenu>
       {/* Beside the menu, not inside it: the menu's content unmounts as soon as an item is chosen */}
-      <Dialog open={renaming} onOpenChange={setRenaming}>
+      <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent>
-          <RenameForm account={account} onRenamed={() => setRenaming(false)} />
+          <EditForm account={account} onEdited={() => setEditing(false)} />
         </DialogContent>
       </Dialog>
       {setArchived.error && <Problem error={setArchived.error} />}
@@ -68,45 +60,26 @@ export function AccountMenu({ account }: { account: Account }) {
   )
 }
 
-// Mounted only while the dialog is open, so every opening starts from the current name
-function RenameForm({ account, onRenamed }: { account: Account; onRenamed: () => void }) {
-  const rename = useRenameAccount(account)
-  const [name, setName] = useState(account.name)
+function EditForm({ account, onEdited }: { account: Account; onEdited: () => void }) {
+  const revise = useReviseAccount(account)
   const { t } = useTranslation()
-  const changed = name.trim() !== account.name
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    rename.mutate(name.trim(), { onSuccess: onRenamed })
-  }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <DialogHeader>
-        <DialogTitle>{t('accounts.rename.title', { name: account.name })}</DialogTitle>
-      </DialogHeader>
-      <Field id="rename-account" label={t('common.name')} error={fieldError(rename.error, 'name')}>
-        <Input
-          id="rename-account"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          required
-          maxLength={30}
-          className="h-11"
-        />
-      </Field>
-      {rename.error && !hasFieldErrors(rename.error) && <Problem error={rename.error} />}
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline" className="h-11 md:h-9">
-            {t('common.cancel')}
-          </Button>
-        </DialogClose>
-        <Button type="submit" disabled={!changed || rename.isPending} className="h-11 font-bold md:h-9">
-          {t(rename.isPending ? 'common.saving' : 'common.save')}
-        </Button>
-      </DialogFooter>
-    </form>
+    <AccountForm
+      title={t('accounts.edit.title', { name: account.name })}
+      initial={{
+        name: account.name,
+        icon: account.icon ?? null,
+        currency: account.currency,
+        initialBalance: '',
+      }}
+      colorId={account.id}
+      editable="nameAndIcon"
+      error={revise.error}
+      pending={revise.isPending}
+      submitLabel={t(revise.isPending ? 'common.saving' : 'common.save')}
+      onSubmit={({ name, icon }) => revise.mutate({ name, icon }, { onSuccess: onEdited })}
+    />
   )
 }
 

@@ -83,9 +83,15 @@ if (initialSize > INITIAL_LIMIT) {
 }
 
 // What every chunk importing `key` has loaded before it can ask for it. The operation form is imported from
-// the feed's chunk alone, so the feed is already there when it opens and is not counted against it again.
+// the feed's chunk alone, so the feed is already there when it opens and is not counted against it again. A
+// shared chunk asking for it, as the icon picker's is, stands for every lazy chunk that pulls it in.
 function loadedByEveryImporter(key: string): string[] {
-  const importers = Object.keys(manifest).filter((each) => manifest[each].dynamicImports?.includes(key))
+  const asking = Object.keys(manifest).filter((each) => manifest[each].dynamicImports?.includes(key))
+  const importers = asking.flatMap((each) =>
+    manifest[each].isDynamicEntry || manifest[each].isEntry
+      ? [each]
+      : Object.keys(manifest).filter((entry) => manifest[entry].isDynamicEntry && closure(entry).has(each)),
+  )
   if (importers.length === 0) {
     return []
   }

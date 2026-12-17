@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { AccountMenu, RestoreButton } from '@/components/account-actions'
-import { InitialsAvatar } from '@/components/initials-avatar'
+import { EntityIcon } from '@/components/entity-icon'
 import { Pending } from '@/components/panel'
 import { CreateAccountDialog } from '@/components/create-account-dialog'
 import { LoadError } from '@/components/load-error'
@@ -87,11 +87,7 @@ function AccountCard({
     >
       {balances && <Sparkline values={balances} colorId={account.id} className="absolute inset-0 -z-10" />}
       <div className="flex items-start justify-between gap-2">
-        <InitialsAvatar
-          name={account.name}
-          colorId={account.id}
-          className={cn('size-10 text-sm', muted && 'grayscale')}
-        />
+        <EntityIcon entity={account} className={cn('size-10 text-sm', muted && 'grayscale')} />
         {!muted && <div className="relative z-10">{children}</div>}
       </div>
       <span className="flex min-w-0 flex-col gap-0.5">
