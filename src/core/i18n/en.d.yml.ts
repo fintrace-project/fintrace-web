@@ -694,7 +694,6 @@ declare const messages: {
       readonly noBalance: "no balance yet"
       readonly remove: "Remove {{name}}"
       readonly confirm: "Add"
-      readonly balanceProblem: "A number, such as 1250.50 or -300"
     }
   }
   readonly settings: {

@@ -660,7 +660,6 @@ workspaceNew:
     noBalance: no balance yet
     remove: Remove {{name}}
     confirm: Add
-    balanceProblem: A number, such as 1250.50 or -300
 
 settings:
   title: Workspace settings
