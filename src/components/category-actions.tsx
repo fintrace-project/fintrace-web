@@ -9,12 +9,12 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChildBadge, FoundGroups } from '@/components/category-grid'
-import { EntityIcon } from '@/components/entity-icon'
 import { CardHeader, EntityTile, TileGroup, TileName, tileClass, type Ring } from '@/components/entity-tile'
 import { Field } from '@/components/field'
+import { IconField } from '@/components/icon-field'
 import { Problem } from '@/components/problem'
 import { Button } from '@/components/ui/button'
 import {
@@ -45,8 +45,6 @@ import {
 import type { CategoryEditor } from '@/hooks/use-category-editor'
 import { useRestoreCategory } from '@/hooks/use-category-mutations'
 import { cn } from '@/lib/utils'
-
-const IconPicker = lazy(() => import('@/components/icon-picker'))
 
 // An editor's action from a dialog: pending while it runs, its error kept to show, `then` once it is done
 function useSettle() {
@@ -490,8 +488,7 @@ function ArchiveConfirmation({
   )
 }
 
-// Mounted only while its dialog is open, so every opening starts from `initial`. The picker takes the form's place,
-// the form still shown while the picker's chunk loads; the name and the icon live here, so both survive the trip
+// Mounted only while its dialog is open, so every opening starts from `initial`
 function NameForm({
   title,
   description,
@@ -518,7 +515,6 @@ function NameForm({
 }) {
   const [name, setName] = useState(initial)
   const [icon, setIcon] = useState(initialIcon)
-  const [picking, setPicking] = useState(false)
   // Shown once a submit has been refused, not while typing
   const [refused, setRefused] = useState<string | null>(null)
   const { t } = useTranslation()
@@ -537,66 +533,49 @@ function NameForm({
     }
   }
 
-  const form = (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        {description && <DialogDescription>{description}</DialogDescription>}
-      </DialogHeader>
-      <Field id="category-name" label={t('common.name')} error={nameError}>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            aria-label={t('iconPicker.open')}
-            onClick={() => setPicking(true)}
-            className="shrink-0 rounded-control outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <EntityIcon entity={{ id: colorId, name: trimmed, icon }} className="size-11" />
-          </button>
-          <Input
-            id="category-name"
-            aria-invalid={!!nameError}
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value)
-              setRefused(null)
-            }}
-            required
-            maxLength={30}
-            className="h-11"
-          />
-        </div>
-      </Field>
-      {error && !hasFieldErrors(error) && <Problem error={error} />}
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline" className="h-11 md:h-9">
-            {t('common.cancel')}
-          </Button>
-        </DialogClose>
-        <Button type="submit" disabled={!trimmed || unchanged || pending} className="h-11 font-bold md:h-9">
-          {submitLabel}
-        </Button>
-      </DialogFooter>
-    </form>
-  )
-
-  if (!picking) {
-    return form
-  }
   return (
-    <Suspense fallback={form}>
-      <IconPicker
-        name={trimmed}
-        colorId={colorId}
-        icon={icon}
-        onCancel={() => setPicking(false)}
-        onSave={(picked) => {
-          setIcon(picked)
-          setPicking(false)
-        }}
-      />
-    </Suspense>
+    <IconField name={trimmed} colorId={colorId} icon={icon} onPick={setIcon}>
+      {(iconButton) => (
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </DialogHeader>
+          <Field id="category-name" label={t('common.name')} error={nameError}>
+            <div className="flex gap-3">
+              {iconButton}
+              <Input
+                id="category-name"
+                aria-invalid={!!nameError}
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value)
+                  setRefused(null)
+                }}
+                required
+                maxLength={30}
+                className="h-11"
+              />
+            </div>
+          </Field>
+          {error && !hasFieldErrors(error) && <Problem error={error} />}
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline" className="h-11 md:h-9">
+                {t('common.cancel')}
+              </Button>
+            </DialogClose>
+            <Button
+              type="submit"
+              disabled={!trimmed || unchanged || pending}
+              className="h-11 font-bold md:h-9"
+            >
+              {submitLabel}
+            </Button>
+          </DialogFooter>
+        </form>
+      )}
+    </IconField>
   )
 }
 
