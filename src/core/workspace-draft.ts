@@ -16,8 +16,11 @@ export interface DraftCategory {
 export interface DraftAccount {
   key: string
   name: string
+  icon: string | null
   currency: string
   initialBalance: string
+  // A seeded account no one has edited moves with the workspace's currency
+  followsCurrency: boolean
 }
 
 export interface Draft {
@@ -184,6 +187,14 @@ const DEFAULT_INCOME: DefaultCategory[] = [
   { name: 'rentalIncome', icon: 'icon.work.rental' },
 ]
 
+// Each at a recorded zero: a balance typed in the wizard is the one sent, not filled in later
+const DEFAULT_ACCOUNTS: { name: keyof (typeof messages)['workspaceNew']['defaultAccounts']; icon: string }[] =
+  [
+    { name: 'current', icon: 'icon.finance.card' },
+    { name: 'savings', icon: 'icon.finance.safe' },
+    { name: 'cash', icon: 'icon.finance.cash' },
+  ]
+
 const draftOf = (tree: DefaultCategory[], newKey: () => string): DraftCategory[] =>
   tree.map(({ name, icon, children = [] }) => ({
     key: newKey(),
@@ -199,15 +210,45 @@ export function newDraft(currency: string, newKey: () => string = () => crypto.r
     start: 'empty',
     expense: draftOf(DEFAULT_EXPENSE, newKey),
     income: draftOf(DEFAULT_INCOME, newKey),
-    accounts: [],
+    accounts: DEFAULT_ACCOUNTS.map(({ name, icon }) => ({
+      key: newKey(),
+      name: t(`workspaceNew.defaultAccounts.${name}`),
+      icon,
+      currency,
+      initialBalance: '0',
+      followsCurrency: true,
+    })),
     skipped: { expense: false, income: false, accounts: false },
+  }
+}
+
+export function editAccount(
+  accounts: DraftAccount[],
+  key: string,
+  change: Omit<DraftAccount, 'key' | 'followsCurrency'>,
+): DraftAccount[] {
+  return accounts.map((account) =>
+    account.key === key ? { ...account, ...change, key, followsCurrency: false } : account,
+  )
+}
+
+export function withCurrency(draft: Draft, currency: string): Draft {
+  return {
+    ...draft,
+    currency,
+    accounts: draft.accounts.map((account) => (account.followsCurrency ? { ...account, currency } : account)),
   }
 }
 
 const iconsOf = (tree: DefaultCategory[]): string[] =>
   tree.flatMap(({ icon, children = [] }) => [icon, ...iconsOf(children)])
 
-export const defaultIcons = (): string[] => [...new Set(iconsOf([...DEFAULT_EXPENSE, ...DEFAULT_INCOME]))]
+export const defaultIcons = (): string[] => [
+  ...new Set([
+    ...iconsOf([...DEFAULT_EXPENSE, ...DEFAULT_INCOME]),
+    ...DEFAULT_ACCOUNTS.map(({ icon }) => icon),
+  ]),
+]
 
 export function addCategory(
   tree: DraftCategory[],

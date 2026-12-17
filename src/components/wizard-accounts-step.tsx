@@ -49,8 +49,10 @@ export function WizardAccountsStep({
       {
         key: crypto.randomUUID(),
         name: fields.name.trim(),
+        icon: null,
         currency: fields.currency,
         initialBalance: fields.initialBalance.trim(),
+        followsCurrency: false,
       },
     ])
     setFields(null)

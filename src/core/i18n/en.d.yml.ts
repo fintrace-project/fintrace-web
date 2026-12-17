@@ -603,6 +603,11 @@ declare const messages: {
       readonly retry: "Retry"
       readonly open: "Open workspace"
     }
+    readonly defaultAccounts: {
+      readonly current: "Current"
+      readonly savings: "Savings"
+      readonly cash: "Cash"
+    }
     readonly defaultCategories: {
       readonly food: "Food"
       readonly groceries: "Groceries"

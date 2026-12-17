@@ -4,10 +4,12 @@ import {
   addCategory,
   draftCategories,
   draftRootId,
+  editAccount,
   nameProblem,
   newDraft,
   removeCategory,
   editCategory,
+  withCurrency,
   type Draft,
   type DraftCategory,
 } from './workspace-draft'
@@ -111,9 +113,21 @@ describe('newDraft', () => {
       name: '',
       currency: 'EUR',
       start: 'empty',
-      accounts: [],
       skipped: { expense: false, income: false, accounts: false },
     })
+  })
+
+  test('holds Current, Savings and Cash at zero in its currency, following it', () => {
+    const draft = newDraft('EUR', counter())
+    expect(
+      draft.accounts.map((account) => [account.name, account.icon, account.initialBalance, account.currency]),
+    ).toEqual([
+      ['Current', 'icon.finance.card', '0', 'EUR'],
+      ['Savings', 'icon.finance.safe', '0', 'EUR'],
+      ['Cash', 'icon.finance.cash', '0', 'EUR'],
+    ])
+    expect(draft.accounts.every((account) => account.followsCurrency)).toBe(true)
+    expect(new Set(draft.accounts.map((account) => account.key)).size).toBe(3)
   })
 
   test('two drafts share no category objects', () => {
@@ -121,6 +135,42 @@ describe('newDraft', () => {
     const second = newDraft('EUR')
     first.expense[0]!.children.push(leaf('extra', 'Extra'))
     expect(second.expense[0]!.children).toHaveLength(4)
+  })
+})
+
+describe('accounts', () => {
+  test('edit changes only the named account, which stops following the currency', () => {
+    const accounts = newDraft('EUR', counter()).accounts
+    const savings = accounts[1]!
+    const edited = editAccount(accounts, savings.key, {
+      name: 'Deposit',
+      icon: 'icon.finance.account',
+      currency: 'USD',
+      initialBalance: '250',
+    })
+    expect(edited[1]).toEqual({
+      key: savings.key,
+      name: 'Deposit',
+      icon: 'icon.finance.account',
+      currency: 'USD',
+      initialBalance: '250',
+      followsCurrency: false,
+    })
+    expect(edited[0]).toBe(accounts[0])
+    expect(accounts[1]).toBe(savings)
+  })
+
+  test('the currency moves only the accounts still following it', () => {
+    const draft = newDraft('EUR', counter())
+    const savings = draft.accounts[1]!
+    const edited = { ...draft, accounts: editAccount(draft.accounts, savings.key, { ...savings }) }
+    const moved = withCurrency(edited, 'RSD')
+    expect(moved.currency).toBe('RSD')
+    expect(moved.accounts.map((account) => [account.name, account.currency])).toEqual([
+      ['Current', 'RSD'],
+      ['Savings', 'EUR'],
+      ['Cash', 'RSD'],
+    ])
   })
 })
 

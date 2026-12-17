@@ -571,6 +571,11 @@ workspaceNew:
     text: 'Not created:'
     retry: Retry
     open: Open workspace
+  # Like the tree's names, sent to Core as the new workspace's own data
+  defaultAccounts:
+    current: Current
+    savings: Savings
+    cash: Cash
   # The starting tree's names, sent to Core as the new workspace's own data in the language they were drafted in
   defaultCategories:
     food: Food

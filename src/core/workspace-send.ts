@@ -14,7 +14,7 @@ export interface SendPort {
   ): Promise<Category>
   createAccount(
     workspaceId: string,
-    body: { name: string; currency: string; initialBalance: number | null },
+    body: { name: string; icon: string | null; currency: string; initialBalance: number | null },
   ): Promise<Account>
 }
 
@@ -163,6 +163,7 @@ export async function sendDraft(
     (account) =>
       port.createAccount(id, {
         name: account.name,
+        icon: account.icon,
         currency: account.currency,
         initialBalance: toDecimal(account.initialBalance),
       }),

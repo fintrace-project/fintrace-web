@@ -5,7 +5,7 @@ import { CurrencySelect } from '@/components/currency-select'
 import { Field } from '@/components/field'
 import { Input } from '@/components/ui/input'
 import { fieldError } from '@/core/api'
-import { NAME_MAX, type Draft } from '@/core/workspace-draft'
+import { NAME_MAX, withCurrency, type Draft } from '@/core/workspace-draft'
 import { cn } from '@/lib/utils'
 
 type Start = Draft['start']
@@ -45,7 +45,7 @@ export function WizardWorkspaceStep({
           <CurrencySelect
             id="new-workspace-currency"
             value={draft.currency}
-            onChange={(currency) => onChange({ ...draft, currency })}
+            onChange={(currency) => onChange(withCurrency(draft, currency))}
           />
         </Field>
       </div>

@@ -7,7 +7,10 @@ type Call =
   | { kind: 'workspace'; body: { workspaceName: string; defaultCurrency: string } }
   | { kind: 'roots' }
   | { kind: 'category'; body: { name: string; parentId: string; icon: string | null } }
-  | { kind: 'account'; body: { name: string; currency: string; initialBalance: number | null } }
+  | {
+      kind: 'account'
+      body: { name: string; icon: string | null; currency: string; initialBalance: number | null }
+    }
 
 const SYSTEM: Partial<Category>[] = [
   { id: 'root-EXPENSE', systemCode: 'EXPENSE_ROOT' },
@@ -57,9 +60,16 @@ const draftWithAccounts = (): Draft => ({
   ...newDraft('EUR'),
   name: 'Personal',
   accounts: [
-    { key: 'card', name: 'Card', currency: 'EUR', initialBalance: '1,5' },
-    { key: 'cash', name: 'Cash', currency: 'USD', initialBalance: '' },
-    { key: 'loan', name: 'Loan', currency: 'EUR', initialBalance: '-20' },
+    {
+      key: 'card',
+      name: 'Card',
+      icon: 'icon.finance.card',
+      currency: 'EUR',
+      initialBalance: '1,5',
+      followsCurrency: false,
+    },
+    { key: 'cash', name: 'Cash', icon: null, currency: 'USD', initialBalance: '', followsCurrency: false },
+    { key: 'loan', name: 'Loan', icon: null, currency: 'EUR', initialBalance: '-20', followsCurrency: false },
   ],
 })
 
@@ -119,14 +129,25 @@ describe('sendDraft', () => {
     expect(categoryNamed(calls, 'Lottery')?.icon).toBe('icon.entertainment.games')
   })
 
-  test('sends accounts with their balance as a number', async () => {
+  test('sends accounts with their icon and their balance as a number', async () => {
     const { port, calls } = fakePort()
     await sendDraft(draftWithAccounts(), port)
 
     expect(calls.flatMap((call) => (call.kind === 'account' ? [call.body] : []))).toEqual([
-      { name: 'Card', currency: 'EUR', initialBalance: 1.5 },
-      { name: 'Cash', currency: 'USD', initialBalance: null },
-      { name: 'Loan', currency: 'EUR', initialBalance: -20 },
+      { name: 'Card', icon: 'icon.finance.card', currency: 'EUR', initialBalance: 1.5 },
+      { name: 'Cash', icon: null, currency: 'USD', initialBalance: null },
+      { name: 'Loan', icon: null, currency: 'EUR', initialBalance: -20 },
+    ])
+  })
+
+  test('sends the seeded accounts with a recorded zero', async () => {
+    const { port, calls } = fakePort()
+    await sendDraft({ ...newDraft('EUR'), name: 'Personal' }, port)
+
+    expect(calls.flatMap((call) => (call.kind === 'account' ? [call.body] : []))).toEqual([
+      { name: 'Current', icon: 'icon.finance.card', currency: 'EUR', initialBalance: 0 },
+      { name: 'Savings', icon: 'icon.finance.safe', currency: 'EUR', initialBalance: 0 },
+      { name: 'Cash', icon: 'icon.finance.cash', currency: 'EUR', initialBalance: 0 },
     ])
   })
 
@@ -195,9 +216,12 @@ describe('sendDraft', () => {
     expect(calls).toEqual([
       { kind: 'roots' },
       { kind: 'category', body: { name: 'Fuel', parentId: 'id-Transport', icon: 'icon.transport.fuel' } },
-      { kind: 'account', body: { name: 'Card', currency: 'EUR', initialBalance: 1.5 } },
-      { kind: 'account', body: { name: 'Cash', currency: 'USD', initialBalance: null } },
-      { kind: 'account', body: { name: 'Loan', currency: 'EUR', initialBalance: -20 } },
+      {
+        kind: 'account',
+        body: { name: 'Card', icon: 'icon.finance.card', currency: 'EUR', initialBalance: 1.5 },
+      },
+      { kind: 'account', body: { name: 'Cash', icon: null, currency: 'USD', initialBalance: null } },
+      { kind: 'account', body: { name: 'Loan', icon: null, currency: 'EUR', initialBalance: -20 } },
     ])
   })
 
