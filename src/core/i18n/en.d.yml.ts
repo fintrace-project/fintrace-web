@@ -687,6 +687,10 @@ declare const messages: {
       readonly incomeCaption: "A starting set of income categories. Edit, remove or add any of them before creating."
       readonly holdHint: "Press and hold a category to edit or remove it."
     }
+    readonly imported: {
+      readonly expenseCaption: "The expense categories that came with your history. Changes are saved as you make them; Next leaves them as they are."
+      readonly incomeCaption: "The income categories that came with your history. Changes are saved as you make them; Next leaves them as they are."
+    }
     readonly accounts: {
       readonly caption: "Accounts"
       readonly add: "Add account"

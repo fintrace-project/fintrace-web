@@ -653,6 +653,10 @@ workspaceNew:
     expenseCaption: A starting set of expense categories. Edit, remove or add any of them before creating.
     incomeCaption: A starting set of income categories. Edit, remove or add any of them before creating.
     holdHint: Press and hold a category to edit or remove it.
+  # After an import: what arrived, already saved, so every change goes to the workspace at once
+  imported:
+    expenseCaption: The expense categories that came with your history. Changes are saved as you make them; Next leaves them as they are.
+    incomeCaption: The income categories that came with your history. Changes are saved as you make them; Next leaves them as they are.
   accounts:
     caption: Accounts
     add: Add account
