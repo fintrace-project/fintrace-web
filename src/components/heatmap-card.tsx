@@ -487,7 +487,10 @@ function Legend({ mode }: { mode: HeatmapMode }) {
           muted,
           ...SHADES.map((o) => swatch(`+${o}`, 'var(--positive)', o)),
         ]
-      : [muted, ...SHADES.map((o) => swatch(`${o}`, mode === 'INCOME' ? 'var(--positive)' : 'var(--ws)', o))]
+      : [
+          muted,
+          ...SHADES.map((o) => swatch(`${o}`, mode === 'INCOME' ? 'var(--positive)' : 'var(--negative)', o)),
+        ]
   return (
     <div aria-hidden className="-mt-2 flex items-center gap-1 self-end text-xs text-muted-foreground">
       <span className="mr-1">{t(mode === 'NET' ? 'heatmap.out' : 'heatmap.less')}</span>

@@ -34,8 +34,8 @@ const cellOf = (svg: SVGSVGElement | null, date: string) =>
 function fillOf(cell: HeatmapCell, mode: HeatmapMode) {
   if (idle(cell)) return { fill: 'none' }
   if (cell.level === 0) return { fill: 'var(--muted)' }
-  // Income in the positive hue, so it never reads as spending's workspace colour
-  const colour = mode === 'SPENDING' ? 'var(--ws)' : cell.level > 0 ? 'var(--positive)' : 'var(--negative)'
+  // Money's own hues, never the workspace's colour: in a green workspace spending would read as money in
+  const colour = mode === 'SPENDING' || cell.level < 0 ? 'var(--negative)' : 'var(--positive)'
   return { fill: colour, fillOpacity: OPACITY[Math.abs(cell.level) - 1] }
 }
 
