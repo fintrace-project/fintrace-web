@@ -29,6 +29,8 @@ export function ImportPanel({
   workspaceId: string | null
   upload: ImportUpload
 }) {
+  // Held here, not in the picker, which the running state replaces: a refused create returns to the file chosen
+  const [choice, setChoice] = useState<Choice>({ sourceId: importSources[0]!.id, file: null })
   const { t } = useTranslation()
 
   // Each of these follows an upload, so the workspace exists by then
@@ -67,6 +69,8 @@ export function ImportPanel({
   return (
     <DumpPicker
       workspaceName={workspaceName}
+      choice={choice}
+      onChoose={setChoice}
       onImport={(source, file) => upload.mutate({ source, file })}
       error={upload.error}
     />
@@ -78,17 +82,22 @@ export function ImportPanel({
 const refusedFile = (error: Error | null) =>
   error instanceof ApiError && String(error.problem?.code) === 'INVALID_DUMP' ? error.message : undefined
 
+type Choice = { sourceId: string; file: File | null }
+
 function DumpPicker({
   workspaceName,
+  choice: { sourceId, file },
+  onChoose,
   onImport,
   error,
 }: {
   workspaceName: string
+  choice: Choice
+  onChoose: (choice: Choice) => void
   onImport: (source: ImportSource, file: File) => void
   error: Error | null
 }) {
-  const [sourceId, setSourceId] = useState(importSources[0]!.id)
-  const [file, setFile] = useState<File | null>(null)
+  const setFile = (chosen: File | null) => onChoose({ sourceId, file: chosen })
   const [dragging, setDragging] = useState(false)
   const source = importSources.find((each) => each.id === sourceId)!
   const tooBig = file !== null && file.size > source.maxBytes
@@ -130,10 +139,7 @@ function DumpPicker({
                 name="source"
                 value={each.id}
                 checked={each.id === sourceId}
-                onChange={() => {
-                  setSourceId(each.id)
-                  setFile(null)
-                }}
+                onChange={() => onChoose({ sourceId: each.id, file: null })}
                 className="sr-only"
               />
               {each.name}
