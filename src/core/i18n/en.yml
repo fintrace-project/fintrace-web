@@ -564,6 +564,7 @@ workspaceNew:
   next: Next
   back: Back
   skip: Skip
+  open: Open workspace
   sending: Creating… {{sent}} of {{total}}
   failed:
     title: The workspace was created, but not everything in it
@@ -657,6 +658,7 @@ workspaceNew:
   imported:
     expenseCaption: The expense categories that came with your history. Changes are saved as you make them; Next leaves them as they are.
     incomeCaption: The income categories that came with your history. Changes are saved as you make them; Next leaves them as they are.
+    accountsCaption: The accounts that came with your history. Changes are saved as you make them.
   accounts:
     caption: Accounts
     add: Add account

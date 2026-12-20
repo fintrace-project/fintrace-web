@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, FileUp, LoaderCircle, TriangleAlert } from 'lucide-react'
-import { useState, type DragEvent, type FormEvent } from 'react'
+import { useState, type DragEvent, type FormEvent, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Panel, Pending } from '@/components/panel'
@@ -20,14 +20,17 @@ type Named = { id: string; name: string }
 
 // An import from choosing the file to its result, for the import page and the new-workspace wizard. The workspace
 // may not exist until the upload starts, so it is named by name; its id is there once anything was uploaded.
+// `actions` lead the Import button's row, pushing it to the far end, while the file is being chosen.
 export function ImportPanel({
   workspaceName,
   workspaceId,
   upload,
+  actions,
 }: {
   workspaceName: string
   workspaceId: string | null
   upload: ImportUpload
+  actions?: ReactNode
 }) {
   // Held here, not in the picker, which the running state replaces: a refused create returns to the file chosen
   const [choice, setChoice] = useState<Choice>({ sourceId: importSources[0]!.id, file: null })
@@ -73,6 +76,7 @@ export function ImportPanel({
       onChoose={setChoice}
       onImport={(source, file) => upload.mutate({ source, file })}
       error={upload.error}
+      actions={actions}
     />
   )
 }
@@ -90,12 +94,14 @@ function DumpPicker({
   onChoose,
   onImport,
   error,
+  actions,
 }: {
   workspaceName: string
   choice: Choice
   onChoose: (choice: Choice) => void
   onImport: (source: ImportSource, file: File) => void
   error: Error | null
+  actions?: ReactNode
 }) {
   const setFile = (chosen: File | null) => onChoose({ sourceId, file: chosen })
   const [dragging, setDragging] = useState(false)
@@ -218,10 +224,20 @@ function DumpPicker({
         </p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={!file || tooBig} className="h-11 rounded-control px-5 font-bold">
+        {actions}
+        <Button
+          type="submit"
+          disabled={!file || tooBig}
+          className={cn('h-11 rounded-control px-5 font-bold', actions && 'ml-auto')}
+        >
           {t('import.submit')}
         </Button>
-        {error && !refusedFile(error) && <Problem error={error} />}
+        {error && !refusedFile(error) && (
+          // Beside the actions it takes a line of its own, under the buttons
+          <div className={cn(actions && 'basis-full')}>
+            <Problem error={error} />
+          </div>
+        )}
       </div>
     </form>
   )

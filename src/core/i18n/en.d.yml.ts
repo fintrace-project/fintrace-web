@@ -595,6 +595,7 @@ declare const messages: {
     readonly next: "Next"
     readonly back: "Back"
     readonly skip: "Skip"
+    readonly open: "Open workspace"
     readonly sending: "Creating… {{sent}} of {{total}}"
     readonly failed: {
       readonly title: "The workspace was created, but not everything in it"
@@ -690,6 +691,7 @@ declare const messages: {
     readonly imported: {
       readonly expenseCaption: "The expense categories that came with your history. Changes are saved as you make them; Next leaves them as they are."
       readonly incomeCaption: "The income categories that came with your history. Changes are saved as you make them; Next leaves them as they are."
+      readonly accountsCaption: "The accounts that came with your history. Changes are saved as you make them."
     }
     readonly accounts: {
       readonly caption: "Accounts"
