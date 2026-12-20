@@ -21,17 +21,43 @@ import { cn } from '@/lib/utils'
 // Loaded after a successful import: the Accounts page's cards and the category tiles would weigh on every start
 const ImportedReview = lazy(() => import('@/components/imported-review'))
 
-type Step = 1 | 2 | 3 | 4 | 5
-type DraftStep = Exclude<Step, 5>
 type Failure = Extract<SendOutcome, { ok: false }>
+type Part = keyof Draft['skipped']
 
-// Start empty drafts categories and accounts before Create; Import history chooses the file, then shows what
-// arrived: expense, income, accounts
-const STEPS: Record<Draft['start'], Step[]> = { empty: [1, 2, 3, 4], import: [1, 2, 3, 4, 5] }
-const SKIPPABLE = { 2: 'expense', 3: 'income', 4: 'accounts' } as const satisfies Record<
-  Exclude<DraftStep, 1>,
-  keyof Draft['skipped']
->
+const WORKSPACE_STEP = 'workspace'
+const EMPTY_EXPENSE_STEP = 'empty-expense'
+const EMPTY_INCOME_STEP = 'empty-income'
+const EMPTY_ACCOUNTS_STEP = 'empty-accounts'
+const IMPORT_STEP = 'import'
+const IMPORT_CATEGORIES_EXPENSE_STEP = 'import-categories-expense'
+const IMPORT_CATEGORIES_INCOME_STEP = 'import-categories-income'
+const IMPORT_ACCOUNTS_STEP = 'import-accounts'
+
+// Each start's steps in order: Start empty drafts categories and accounts before Create; Import history chooses
+// the file, then shows what arrived
+const PATHS = {
+  empty: [WORKSPACE_STEP, EMPTY_EXPENSE_STEP, EMPTY_INCOME_STEP, EMPTY_ACCOUNTS_STEP],
+  import: [
+    WORKSPACE_STEP,
+    IMPORT_STEP,
+    IMPORT_CATEGORIES_EXPENSE_STEP,
+    IMPORT_CATEGORIES_INCOME_STEP,
+    IMPORT_ACCOUNTS_STEP,
+  ],
+} as const satisfies Record<Draft['start'], readonly string[]>
+type Step = (typeof PATHS)[Draft['start']][number]
+
+// The part of the draft a Start empty step edits, and the part of the imported workspace a review step shows
+const DRAFTED: Partial<Record<Step, Part>> = {
+  [EMPTY_EXPENSE_STEP]: 'expense',
+  [EMPTY_INCOME_STEP]: 'income',
+  [EMPTY_ACCOUNTS_STEP]: 'accounts',
+}
+const REVIEWED: Partial<Record<Step, Part>> = {
+  [IMPORT_CATEGORIES_EXPENSE_STEP]: 'expense',
+  [IMPORT_CATEGORIES_INCOME_STEP]: 'income',
+  [IMPORT_ACCOUNTS_STEP]: 'accounts',
+}
 
 const sentIn = (state: SendState | undefined) =>
   state ? (state.workspaceId ? 1 : 0) + Object.keys(state.created).length : 0
@@ -42,10 +68,10 @@ export function WorkspaceNewPage() {
   const workspaces = useWorkspaces()
   // A new workspace most likely keeps the currency of the latest one; read once, as the starting value
   const [draft, setDraft] = useState(() => newDraft(latestCurrency(workspaces.data) ?? 'EUR'))
-  const [step, setStep] = useState<Step>(1)
+  const [step, setStep] = useState<Step>(WORKSPACE_STEP)
   const [sending, setSending] = useState<{ sent: number } | null>(null)
   const [failure, setFailure] = useState<Failure | null>(null)
-  // A create Core refused, from either start, shown on step 1 where the name and currency are
+  // A create Core refused, from either start, shown on the workspace step where the name and currency are
   const [sendError, setSendError] = useState<Error | null>(null)
   // State lags a double tap within one frame; the ref does not
   const busy = useRef(false)
@@ -54,15 +80,20 @@ export function WorkspaceNewPage() {
   const name = draft.name.trim()
   const error = sendError
   const total = totalOf(draft)
-  const steps = STEPS[draft.start]
+  const path: readonly Step[] = PATHS[draft.start]
+  const at = path.indexOf(step)
+  const previous = path[at - 1]
+  const next = path[at + 1]
+  const drafted = DRAFTED[step]
+  const reviewed = REVIEWED[step]
   const upload = useImportNew({ workspaceName: name, defaultCurrency: draft.currency }, (refused) => {
     setSendError(refused)
-    setStep(1)
+    setStep(WORKSPACE_STEP)
   })
   const imported = upload.data !== undefined && upload.data.status !== 'FAILED'
   const leave =
     upload.workspaceId === null ? (
-      <Button type="button" variant="outline" onClick={() => setStep(1)} className="h-11">
+      <Button type="button" variant="outline" onClick={() => setStep(WORKSPACE_STEP)} className="h-11">
         {t('workspaceNew.back')}
       </Button>
     ) : (
@@ -77,34 +108,36 @@ export function WorkspaceNewPage() {
       </Button>
     )
 
-  const goTo = (next: DraftStep) => {
-    if (next !== 1) {
-      setDraft((current) => ({ ...current, skipped: { ...current.skipped, [SKIPPABLE[next]]: false } }))
+  // Arriving on a Start empty step takes its part back into the draft, should it have been skipped before
+  const goTo = (target: Step) => {
+    const part = DRAFTED[target]
+    if (part) {
+      setDraft((current) => ({ ...current, skipped: { ...current.skipped, [part]: false } }))
     }
-    setStep(next)
+    setStep(target)
   }
 
   const skip = () => {
-    if (step === 1 || step === 5) {
+    if (!drafted) {
       return
     }
-    const skipped = { ...draft, skipped: { ...draft.skipped, [SKIPPABLE[step]]: true } }
+    const skipped = { ...draft, skipped: { ...draft.skipped, [drafted]: true } }
     setDraft(skipped)
-    if (step === 4) {
-      void send(skipped)
+    if (next) {
+      setStep(next)
     } else {
-      setStep((step + 1) as Step)
+      void send(skipped)
     }
   }
 
   const submitWorkspace = (event: FormEvent) => {
     event.preventDefault()
     if (draft.start === 'empty') {
-      goTo(2)
+      goTo(EMPTY_EXPENSE_STEP)
     } else {
-      // A refused create's error belongs to step 1, not to the next file
+      // A refused create's error belongs to the workspace step, not to the next file
       upload.reset()
-      setStep(2)
+      setStep(IMPORT_STEP)
     }
   }
 
@@ -127,7 +160,7 @@ export function WorkspaceNewPage() {
     } else if (outcome.state.workspaceId === null) {
       setFailure(null)
       setSendError(outcome.error)
-      setStep(1)
+      setStep(WORKSPACE_STEP)
     } else {
       setFailure(outcome)
     }
@@ -138,19 +171,19 @@ export function WorkspaceNewPage() {
       <PageHeader title={t('workspaceNew.title')} />
       <div className="flex flex-col gap-1.5">
         <div className="flex gap-1.5" aria-hidden>
-          {steps.map((segment) => (
+          {path.map((segment, index) => (
             <span
               key={segment}
-              className={cn('h-1 flex-1 rounded-full bg-muted', segment <= step && 'bg-foreground')}
+              className={cn('h-1 flex-1 rounded-full bg-muted', index <= at && 'bg-foreground')}
             />
           ))}
         </div>
         <span className="text-caption text-muted-foreground">
-          {t('workspaceNew.step', { n: step, total: steps.length })}
+          {t('workspaceNew.step', { n: at + 1, total: path.length })}
         </span>
       </div>
 
-      {step === 1 && (
+      {step === WORKSPACE_STEP && (
         <Panel title={t('workspaceNew.panel')}>
           <form onSubmit={submitWorkspace} className="flex flex-col gap-5">
             <WizardWorkspaceStep
@@ -171,9 +204,9 @@ export function WorkspaceNewPage() {
         </Panel>
       )}
 
-      {/* Kept mounted behind step 1, so Back and a refused create keep the source and file chosen */}
+      {/* Kept mounted behind the other steps, so Back and a refused create keep the source and file chosen */}
       {draft.start === 'import' && (
-        <div hidden={step !== 2}>
+        <div hidden={step !== IMPORT_STEP}>
           <Panel title={name}>
             <ImportPanel
               workspaceName={name}
@@ -187,7 +220,11 @@ export function WorkspaceNewPage() {
             )}
             {imported && (
               <div className="flex justify-end border-t pt-3">
-                <Button type="button" onClick={() => setStep(3)} className="h-11 px-5 font-bold">
+                <Button
+                  type="button"
+                  onClick={() => setStep(IMPORT_CATEGORIES_EXPENSE_STEP)}
+                  className="h-11 px-5 font-bold"
+                >
                   {t('workspaceNew.next')}
                 </Button>
               </div>
@@ -196,30 +233,30 @@ export function WorkspaceNewPage() {
         </div>
       )}
 
-      {draft.start === 'import' && step >= 3 && upload.workspaceId && (
+      {reviewed && previous && upload.workspaceId && (
         <Suspense fallback={<Pending>{t('common.loading')}</Pending>}>
           <ImportedReview
             workspaceId={upload.workspaceId}
             name={name}
-            step={step as 3 | 4 | 5}
-            onBack={() => setStep((step - 1) as Step)}
-            onNext={() => setStep((step + 1) as Step)}
+            shows={reviewed}
+            onBack={() => setStep(previous)}
+            onNext={next && (() => setStep(next))}
             onOpen={() => void navigate(`/w/${upload.workspaceId}`)}
           />
         </Suspense>
       )}
 
-      {draft.start === 'empty' && step !== 1 && (
+      {drafted && (
         <Panel title={name}>
           {/* Frozen once anything has gone out: a retry sends the draft as it was */}
           <div inert={sending !== null || failure !== null}>
-            {step === 2 || step === 3 ? (
+            {drafted !== 'accounts' ? (
               <WizardCategoriesStep
                 // Its own instance per branch, so the opened category and a search never carry over to the other
-                key={SKIPPABLE[step]}
-                branch={SKIPPABLE[step]}
-                tree={draft[SKIPPABLE[step]]}
-                onChange={(tree) => setDraft((current) => ({ ...current, [SKIPPABLE[step]]: tree }))}
+                key={drafted}
+                branch={drafted}
+                tree={draft[drafted]}
+                onChange={(tree) => setDraft((current) => ({ ...current, [drafted]: tree }))}
               />
             ) : (
               <WizardAccountsStep
@@ -267,11 +304,11 @@ export function WorkspaceNewPage() {
               label={
                 sending
                   ? t('workspaceNew.sending', { sent: sending.sent, total })
-                  : t(step === 4 ? 'workspaceNew.create' : 'workspaceNew.next')
+                  : t(next ? 'workspaceNew.next' : 'workspaceNew.create')
               }
-              onBack={() => goTo((step - 1) as DraftStep)}
+              onBack={() => previous && goTo(previous)}
               onSkip={skip}
-              onNext={() => (step === 4 ? void send() : goTo((step + 1) as DraftStep))}
+              onNext={() => (next ? goTo(next) : void send())}
             />
           )}
         </Panel>

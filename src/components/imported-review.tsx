@@ -5,20 +5,21 @@ import { Panel, Pending } from '@/components/panel'
 import { Button } from '@/components/ui/button'
 import { useWorkspace } from '@/hooks/use-workspaces'
 
-// What the import brought, as Core holds it: every change is saved at once, so Next is also the skip
+// What the import brought, as Core holds it: every change is saved at once, so Next is also the skip. Without
+// `onNext`, the last step, Open workspace takes its place.
 export default function ImportedReview({
   workspaceId,
   name,
-  step,
+  shows,
   onBack,
   onNext,
   onOpen,
 }: {
   workspaceId: string
   name: string
-  step: 3 | 4 | 5
+  shows: 'expense' | 'income' | 'accounts'
   onBack: () => void
-  onNext: () => void
+  onNext: (() => void) | undefined
   onOpen: () => void
 }) {
   // The list is refetched after the import; until it has the workspace, there is nothing to edit against
@@ -29,7 +30,7 @@ export default function ImportedReview({
     <Panel title={name}>
       {!workspace ? (
         <Pending>{t('common.loading')}</Pending>
-      ) : step === 5 ? (
+      ) : shows === 'accounts' ? (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">{t('workspaceNew.imported.accountsCaption')}</p>
           <AccountsPanel workspace={workspace} linked={false} />
@@ -37,9 +38,9 @@ export default function ImportedReview({
       ) : (
         <ImportedCategoriesStep
           // Its own instance per branch, so the opened category and a search never carry over to the other
-          key={step}
+          key={shows}
           workspace={workspace}
-          branch={step === 3 ? 'expense' : 'income'}
+          branch={shows}
         />
       )}
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
@@ -47,11 +48,7 @@ export default function ImportedReview({
           {t('workspaceNew.back')}
         </Button>
         <span className="flex-1" />
-        {step === 5 ? (
-          <Button type="button" onClick={onOpen} className="h-11 px-5 font-bold">
-            {t('workspaceNew.open')}
-          </Button>
-        ) : (
+        {onNext ? (
           <>
             <Button type="button" variant="outline" onClick={onOpen} className="h-11">
               {t('workspaceNew.open')}
@@ -60,6 +57,10 @@ export default function ImportedReview({
               {t('workspaceNew.next')}
             </Button>
           </>
+        ) : (
+          <Button type="button" onClick={onOpen} className="h-11 px-5 font-bold">
+            {t('workspaceNew.open')}
+          </Button>
         )}
       </div>
     </Panel>
