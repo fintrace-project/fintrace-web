@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
+import { ImportPanel } from '@/components/import-panel'
 import { Panel } from '@/components/panel'
 import { PageHeader } from '@/components/page-header'
 import { Problem } from '@/components/problem'
@@ -12,14 +13,15 @@ import { WizardWorkspaceStep } from '@/components/wizard-workspace-step'
 import { hasFieldErrors, type Workspace } from '@/core/api'
 import { newDraft, type Draft } from '@/core/workspace-draft'
 import { apiPort, sendDraft, totalOf, type SendOutcome, type SendState } from '@/core/workspace-send'
-import { useCreateWorkspace } from '@/hooks/use-workspace-mutations'
+import { useImportNew } from '@/hooks/use-workspace-mutations'
 import { useWorkspaces } from '@/hooks/use-workspaces'
 import { cn } from '@/lib/utils'
 
 type Step = 1 | 2 | 3 | 4
 type Failure = Extract<SendOutcome, { ok: false }>
 
-const STEPS: Step[] = [1, 2, 3, 4]
+// Start empty drafts categories and accounts; Import history has only the file to choose
+const STEPS: Record<Draft['start'], Step[]> = { empty: [1, 2, 3, 4], import: [1, 2] }
 const SKIPPABLE = { 2: 'expense', 3: 'income', 4: 'accounts' } as const satisfies Record<
   Exclude<Step, 1>,
   keyof Draft['skipped']
@@ -29,7 +31,6 @@ const sentIn = (state: SendState | undefined) =>
   state ? (state.workspaceId ? 1 : 0) + Object.keys(state.created).length : 0
 
 export function WorkspaceNewPage() {
-  const create = useCreateWorkspace()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const workspaces = useWorkspaces()
@@ -38,15 +39,21 @@ export function WorkspaceNewPage() {
   const [step, setStep] = useState<Step>(1)
   const [sending, setSending] = useState<{ sent: number } | null>(null)
   const [failure, setFailure] = useState<Failure | null>(null)
-  // Start empty's own create error, shown on step 1 as the Import path shows its own
+  // A create Core refused, from either start, shown on step 1 where the name and currency are
   const [sendError, setSendError] = useState<Error | null>(null)
   // State lags a double tap within one frame; the ref does not
   const busy = useRef(false)
   const { t } = useTranslation()
 
   const name = draft.name.trim()
-  const error = create.error ?? sendError
+  const error = sendError
   const total = totalOf(draft)
+  const steps = STEPS[draft.start]
+  const upload = useImportNew({ workspaceName: name, defaultCurrency: draft.currency }, (refused) => {
+    setSendError(refused)
+    setStep(1)
+  })
+  const imported = upload.data !== undefined && upload.data.status !== 'FAILED'
 
   const goTo = (next: Step) => {
     if (next !== 1) {
@@ -72,12 +79,11 @@ export function WorkspaceNewPage() {
     event.preventDefault()
     if (draft.start === 'empty') {
       goTo(2)
-      return
+    } else {
+      // A refused create's error belongs to step 1, not to the next file
+      upload.reset()
+      setStep(2)
     }
-    create.mutate(
-      { workspaceName: name, defaultCurrency: draft.currency },
-      { onSuccess: (workspace) => navigate(`/w/${workspace.id}/import`) },
-    )
   }
 
   // Skip on the last step sends the draft it has just marked, before the state holding it renders
@@ -108,19 +114,19 @@ export function WorkspaceNewPage() {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <PageHeader title={t('workspaceNew.title')} />
-      {draft.start === 'empty' && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex gap-1.5" aria-hidden>
-            {STEPS.map((segment) => (
-              <span
-                key={segment}
-                className={cn('h-1 flex-1 rounded-full bg-muted', segment <= step && 'bg-foreground')}
-              />
-            ))}
-          </div>
-          <span className="text-caption text-muted-foreground">{t('workspaceNew.step', { n: step })}</span>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex gap-1.5" aria-hidden>
+          {steps.map((segment) => (
+            <span
+              key={segment}
+              className={cn('h-1 flex-1 rounded-full bg-muted', segment <= step && 'bg-foreground')}
+            />
+          ))}
         </div>
-      )}
+        <span className="text-caption text-muted-foreground">
+          {t('workspaceNew.step', { n: step, total: steps.length })}
+        </span>
+      </div>
 
       {step === 1 && (
         <Panel title={t('workspaceNew.panel')}>
@@ -134,14 +140,8 @@ export function WorkspaceNewPage() {
               }}
             />
             <div className="flex flex-wrap items-center gap-3">
-              <Button
-                type="submit"
-                disabled={!name || create.isPending}
-                className="h-11 rounded-control px-5 font-bold"
-              >
-                {draft.start === 'empty'
-                  ? t('workspaceNew.next')
-                  : t(create.isPending ? 'workspaceNew.creating' : 'workspaceNew.create')}
+              <Button type="submit" disabled={!name} className="h-11 rounded-control px-5 font-bold">
+                {t('workspaceNew.next')}
               </Button>
               {error && !hasFieldErrors(error) && <Problem error={error} />}
             </div>
@@ -149,7 +149,35 @@ export function WorkspaceNewPage() {
         </Panel>
       )}
 
-      {step !== 1 && (
+      {/* Kept mounted behind step 1, so Back and a refused create keep the source and file chosen */}
+      {draft.start === 'import' && (
+        <div hidden={step !== 2}>
+          <Panel title={name}>
+            <ImportPanel workspaceName={name} workspaceId={upload.workspaceId} upload={upload} />
+            {!upload.isPending && !imported && (
+              <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                {upload.workspaceId === null ? (
+                  <Button type="button" variant="outline" onClick={() => setStep(1)} className="h-11">
+                    {t('workspaceNew.back')}
+                  </Button>
+                ) : (
+                  // The workspace exists now: its name and currency are no longer the wizard's to change
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void navigate(`/w/${upload.workspaceId}`)}
+                    className="h-11"
+                  >
+                    {t('workspaceNew.failed.open')}
+                  </Button>
+                )}
+              </div>
+            )}
+          </Panel>
+        </div>
+      )}
+
+      {draft.start === 'empty' && step !== 1 && (
         <Panel title={name}>
           {/* Frozen once anything has gone out: a retry sends the draft as it was */}
           <div inert={sending !== null || failure !== null}>

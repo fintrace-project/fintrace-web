@@ -1,6 +1,9 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 import { api, dataOf, importDump, type Workspace } from '@/core/api'
 import type { ImportSource } from '@/core/import-sources'
+import type { ImportUpload } from '@/core/import-upload'
+import { apiImportPort, importNew } from '@/core/workspace-import'
 
 // Core answers every surviving write with the workspace and its new version: put it in the list, no refetch
 function replaceInList(queryClient: QueryClient, workspace: Workspace) {
@@ -50,14 +53,49 @@ export function useDeleteWorkspace(workspaceId: string) {
   })
 }
 
-export function useCreateWorkspace() {
+// The wizard's Import: the workspace is created by the first attempt and kept, so a retry uploads to it again.
+// `onCreateRefused` hears a create Core refused, when nothing exists yet.
+export function useImportNew(
+  body: { workspaceName: string; defaultCurrency: string },
+  onCreateRefused: (error: Error) => void,
+): ImportUpload & { workspaceId: string | null } {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async (body: { workspaceName: string; defaultCurrency: string }) =>
-      dataOf(await api.POST('/api/v1/workspaces', { body })),
-    onSuccess: (workspace) =>
-      queryClient.setQueryData<Workspace[]>(['workspaces'], (list) => list && [...list, workspace]),
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null)
+  // State lags a double tap within one frame, and a failure reported in the same tick as the create; refs do not
+  const busy = useRef(false)
+  const created = useRef<string | null>(null)
+  const mutation = useMutation({
+    mutationFn: (upload: { source: ImportSource; file: File }) =>
+      importNew(apiImportPort, body, upload, created.current, (workspace) => {
+        created.current = workspace.id
+        setWorkspaceId(workspace.id)
+        queryClient.setQueryData<Workspace[]>(['workspaces'], (list) => list && [...list, workspace])
+      }),
+    onSettled: () => {
+      busy.current = false
+      void queryClient.invalidateQueries({ queryKey: ['workspaces'], exact: true })
+    },
   })
+  return {
+    isPending: mutation.isPending,
+    data: mutation.data,
+    error: mutation.error,
+    reset: mutation.reset,
+    workspaceId,
+    mutate: (upload) => {
+      if (busy.current) {
+        return
+      }
+      busy.current = true
+      mutation.mutate(upload, {
+        onError: (error) => {
+          if (created.current === null) {
+            onCreateRefused(error)
+          }
+        },
+      })
+    },
+  }
 }
 
 export function useImportDump(workspaceId: string) {

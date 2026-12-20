@@ -591,8 +591,7 @@ declare const messages: {
       readonly text: "Bring your records in from another app first. Possible only while the workspace is empty."
     }
     readonly create: "Create workspace"
-    readonly creating: "Creating…"
-    readonly step: "{{n}} of 4"
+    readonly step: "{{n}} of {{total}}"
     readonly next: "Next"
     readonly back: "Back"
     readonly skip: "Skip"

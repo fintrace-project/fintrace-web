@@ -560,8 +560,7 @@ workspaceNew:
     title: Import history
     text: Bring your records in from another app first. Possible only while the workspace is empty.
   create: Create workspace
-  creating: Creating…
-  step: '{{n}} of 4'
+  step: '{{n}} of {{total}}'
   next: Next
   back: Back
   skip: Skip
