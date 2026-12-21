@@ -1,12 +1,19 @@
 import { describe, expect, test } from 'vitest'
-import type { Account, Category, Workspace } from './api'
+import type {
+  Account,
+  Category,
+  CategoryTreeCreated,
+  CategoryTreeNode,
+  CategoryTreeTopNode,
+  Workspace,
+} from './api'
 import { newDraft, type Draft, type DraftCategory } from './workspace-draft'
 import { sendDraft, totalOf, type SendPort } from './workspace-send'
 
 type Call =
   | { kind: 'workspace'; body: { workspaceName: string; defaultCurrency: string } }
   | { kind: 'roots' }
-  | { kind: 'category'; body: { name: string; parentId: string; icon: string | null } }
+  | { kind: 'tree'; nodes: CategoryTreeTopNode[] }
   | {
       kind: 'account'
       body: { name: string; icon: string | null; currency: string; initialBalance: number | null }
@@ -19,19 +26,28 @@ const SYSTEM: Partial<Category>[] = [
   { id: 'others-INCOME', systemCode: 'INCOME_OTHERS' },
 ]
 
-// Records every call in order; ids are derived from names, and any name in `failing` is refused once
+const namesIn = (nodes: CategoryTreeNode[]): string[] =>
+  nodes.flatMap((node) => [node.name, ...namesIn(node.children ?? [])])
+
+const answer = (nodes: CategoryTreeNode[]): CategoryTreeCreated[] =>
+  nodes.map((node) => ({
+    category: { id: `id-${node.name}` } as Category,
+    children: answer(node.children ?? []),
+  }))
+
 function fakePort(failing: string[] = []) {
   const calls: Call[] = []
   const refuse = new Set(failing)
-  const once = (name: string) => {
-    if (refuse.delete(name)) {
-      throw new Error(`refused ${name}`)
+  const once = (names: string[]) => {
+    const refused = names.find((name) => refuse.delete(name))
+    if (refused !== undefined) {
+      throw new Error(`refused ${refused}`)
     }
   }
   const port: SendPort = {
     createWorkspace: async (body) => {
       calls.push({ kind: 'workspace', body })
-      once(body.workspaceName)
+      once([body.workspaceName])
       return { id: 'ws' } as Workspace
     },
     listCategories: async (workspaceId) => {
@@ -39,17 +55,16 @@ function fakePort(failing: string[] = []) {
       calls.push({ kind: 'roots' })
       return SYSTEM as Category[]
     },
-    createCategory: async (workspaceId, body) => {
+    createTree: async (workspaceId, nodes) => {
       expect(workspaceId).toBe('ws')
-      calls.push({ kind: 'category', body })
-      await Promise.resolve()
-      once(body.name)
-      return { id: `id-${body.name}` } as Category
+      calls.push({ kind: 'tree', nodes })
+      once(namesIn(nodes))
+      return answer(nodes)
     },
     createAccount: async (workspaceId, body) => {
       expect(workspaceId).toBe('ws')
       calls.push({ kind: 'account', body })
-      once(body.name)
+      once([body.name])
       return { id: `id-${body.name}` } as Account
     },
   }
@@ -77,37 +92,43 @@ const draftWithAccounts = (): Draft => ({
 const countOf = (tree: DraftCategory[]): number =>
   tree.reduce((count, category) => count + 1 + countOf(category.children), 0)
 const categoriesIn = (draft: Draft) => countOf([...draft.expense, ...draft.income])
-const childNames = (category: DraftCategory) => category.children.map((child) => child.name)
+const allNames = (tree: DraftCategory[]): string[] =>
+  tree.flatMap((category) => [category.name, ...allNames(category.children)])
 
-const categoryCalls = (calls: Call[]) =>
-  calls.flatMap((call) => (call.kind === 'category' ? [call.body] : []))
-const categoryNamed = (calls: Call[], name: string) => categoryCalls(calls).find((body) => body.name === name)
-const indexOf = (calls: Call[], predicate: (call: Call) => boolean) => calls.findIndex(predicate)
-const lastIndexOf = (calls: Call[], predicate: (call: Call) => boolean) => calls.findLastIndex(predicate)
+const treeCalls = (calls: Call[]) => calls.flatMap((call) => (call.kind === 'tree' ? [call.nodes] : []))
+const nodeNamed = (nodes: CategoryTreeNode[], name: string): CategoryTreeNode | undefined =>
+  nodes.find((node) => node.name === name) ??
+  nodes.map((node) => nodeNamed(node.children ?? [], name)).find((found) => found !== undefined)
+const topNamed = (calls: Call[], name: string) =>
+  treeCalls(calls)
+    .flat()
+    .find((node) => node.name === name)
 
 describe('sendDraft', () => {
-  test('sends the workspace, the top level under its roots, the children under their parents, then the accounts', async () => {
+  test('sends the workspace, the whole tree under its roots in one request, then the accounts', async () => {
     const { port, calls } = fakePort()
     const draft = draftWithAccounts()
     const outcome = await sendDraft(draft, port)
 
     expect(outcome).toEqual({ ok: true, workspaceId: 'ws' })
+    expect(calls.map((call) => call.kind)).toEqual([
+      'workspace',
+      'roots',
+      'tree',
+      'account',
+      'account',
+      'account',
+    ])
     expect(calls[0]).toEqual({
       kind: 'workspace',
       body: { workspaceName: 'Personal', defaultCurrency: 'EUR' },
     })
-    expect(categoryNamed(calls, 'Food')?.parentId).toBe('root-EXPENSE')
-    expect(categoryNamed(calls, 'Salary')?.parentId).toBe('root-INCOME')
-    expect(categoryNamed(calls, 'Groceries')?.parentId).toBe('id-Food')
-    expect(categoryNamed(calls, 'Taxi')?.parentId).toBe('id-Transport')
-    expect(categoryCalls(calls)).toHaveLength(categoriesIn(draft))
-
-    const isChild = (call: Call) => call.kind === 'category' && !call.body.parentId.startsWith('root-')
-    const isTopLevel = (call: Call) => call.kind === 'category' && call.body.parentId.startsWith('root-')
-    expect(lastIndexOf(calls, isTopLevel)).toBeLessThan(indexOf(calls, isChild))
-    expect(lastIndexOf(calls, (call) => call.kind === 'category')).toBeLessThan(
-      indexOf(calls, (call) => call.kind === 'account'),
-    )
+    const nodes = treeCalls(calls)[0]!
+    expect(nodes.map((node) => node.name)).toEqual([...draft.expense, ...draft.income].map((top) => top.name))
+    expect(topNamed(calls, 'Food')?.parentId).toBe('root-EXPENSE')
+    expect(topNamed(calls, 'Salary')?.parentId).toBe('root-INCOME')
+    expect(nodeNamed(nodes, 'Food')?.children?.map((child) => child.name)).toContain('Groceries')
+    expect(namesIn(nodes)).toHaveLength(categoriesIn(draft))
   })
 
   test('sends a default category with its icon and an added one with null', async () => {
@@ -116,8 +137,14 @@ describe('sendDraft', () => {
     const { port, calls } = fakePort()
     await sendDraft(draft, port)
 
-    expect(categoryNamed(calls, 'Groceries')?.icon).toBe('icon.food.groceries')
-    expect(categoryNamed(calls, 'Lottery')).toEqual({ name: 'Lottery', parentId: 'root-EXPENSE', icon: null })
+    const nodes = treeCalls(calls)[0]!
+    expect(nodeNamed(nodes, 'Groceries')?.icon).toBe('icon.food.groceries')
+    expect(topNamed(calls, 'Lottery')).toEqual({
+      name: 'Lottery',
+      parentId: 'root-EXPENSE',
+      icon: null,
+      children: [],
+    })
   })
 
   test('sends the icon chosen for an added category', async () => {
@@ -126,7 +153,7 @@ describe('sendDraft', () => {
     const { port, calls } = fakePort()
     await sendDraft(draft, port)
 
-    expect(categoryNamed(calls, 'Lottery')?.icon).toBe('icon.entertainment.games')
+    expect(topNamed(calls, 'Lottery')?.icon).toBe('icon.entertainment.games')
   })
 
   test('sends accounts with their icon and their balance as a number', async () => {
@@ -158,10 +185,9 @@ describe('sendDraft', () => {
     }
     const first = fakePort()
     await sendDraft(expenseSkipped, first.port)
-    expect(categoryCalls(first.calls).map((body) => body.name)).toEqual(
-      expenseSkipped.income.map((category) => category.name),
-    )
-    expect(categoryCalls(first.calls).every((body) => body.parentId === 'root-INCOME')).toBe(true)
+    const nodes = treeCalls(first.calls)[0]!
+    expect(namesIn(nodes)).toEqual(allNames(expenseSkipped.income))
+    expect(nodes.every((node) => node.parentId === 'root-INCOME')).toBe(true)
     expect(totalOf(expenseSkipped)).toBe(1 + countOf(expenseSkipped.income) + 3)
 
     const categoriesSkipped = {
@@ -180,11 +206,11 @@ describe('sendDraft', () => {
     expect(totalOf(allSkipped)).toBe(1)
   })
 
-  test('an empty tree lists no roots', async () => {
+  test('an empty tree lists no roots and sends no tree', async () => {
     const draft = { ...draftWithAccounts(), expense: [], income: [] }
     const { port, calls } = fakePort()
     await sendDraft(draft, port)
-    expect(calls.some((call) => call.kind === 'roots')).toBe(false)
+    expect(calls.map((call) => call.kind)).toEqual(['workspace', 'account', 'account', 'account'])
   })
 
   test('a failed workspace sends nothing else', async () => {
@@ -196,72 +222,49 @@ describe('sendDraft', () => {
     expect(calls).toHaveLength(1)
   })
 
-  test('a failed child stops before the accounts; a retry sends only what is left', async () => {
+  test('a refused tree leaves every category unsent and stops before the accounts; a retry sends it whole', async () => {
     const draft = draftWithAccounts()
     const { port, calls } = fakePort(['Fuel'])
     const outcome = await sendDraft(draft, port)
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
-    expect(outcome.unsent).toEqual(['Fuel', 'Card', 'Cash', 'Loan'])
     expect(outcome.error.message).toBe('refused Fuel')
-    expect(outcome.state.workspaceId).toBe('ws')
-    const groceries = draft.expense[0]!.children[0]!
-    expect(outcome.state.created[groceries.key]).toBe('id-Groceries')
+    expect(outcome.unsent).toEqual([
+      ...allNames(draft.expense),
+      ...allNames(draft.income),
+      'Card',
+      'Cash',
+      'Loan',
+    ])
+    expect(outcome.state).toEqual({ workspaceId: 'ws', created: {} })
     expect(calls.some((call) => call.kind === 'account')).toBe(false)
 
     calls.length = 0
     const retried = await sendDraft(draft, port, outcome.state)
     expect(retried).toEqual({ ok: true, workspaceId: 'ws' })
-    expect(calls).toEqual([
-      { kind: 'roots' },
-      { kind: 'category', body: { name: 'Fuel', parentId: 'id-Transport', icon: 'icon.transport.fuel' } },
-      {
-        kind: 'account',
-        body: { name: 'Card', icon: 'icon.finance.card', currency: 'EUR', initialBalance: 1.5 },
-      },
-      { kind: 'account', body: { name: 'Cash', icon: null, currency: 'USD', initialBalance: null } },
-      { kind: 'account', body: { name: 'Loan', icon: null, currency: 'EUR', initialBalance: -20 } },
-    ])
+    expect(calls.map((call) => call.kind)).toEqual(['roots', 'tree', 'account', 'account', 'account'])
+    expect(namesIn(treeCalls(calls)[0]!)).toHaveLength(categoriesIn(draft))
   })
 
-  test('a failed parent keeps its children unsent', async () => {
+  test("keeps each category's id from the tree's answer, so a retry after an account sends no category", async () => {
     const draft = draftWithAccounts()
-    const { port, calls } = fakePort(['Home'])
-    const outcome = await sendDraft(draft, port)
-
-    expect(outcome.ok).toBe(false)
-    if (outcome.ok) return
-    // The top level failed, so no child went out, not only Home's
-    expect(outcome.unsent).toEqual([
-      ...draft.expense.flatMap((top) =>
-        top.name === 'Home' ? [top.name, ...childNames(top)] : childNames(top),
-      ),
-      ...draft.income.flatMap(childNames),
-      'Card',
-      'Cash',
-      'Loan',
-    ])
-    expect(categoryCalls(calls).every((body) => body.parentId.startsWith('root-'))).toBe(true)
-
-    calls.length = 0
-    expect(await sendDraft(draft, port, outcome.state)).toEqual({ ok: true, workspaceId: 'ws' })
-    const resent = categoryCalls(calls).map((body) => [body.name, body.parentId])
-    expect(resent[0]).toEqual(['Home', 'root-EXPENSE'])
-    expect(resent).toContainEqual(['Rent', 'id-Home'])
-    expect(resent).toContainEqual(['Groceries', 'id-Food'])
-    // Home, then every child
-    expect(resent).toHaveLength(1 + categoriesIn(draft) - draft.expense.length - draft.income.length)
-  })
-
-  test('a failed account leaves only the unsent accounts', async () => {
-    const draft = draftWithAccounts()
-    const { port } = fakePort(['Cash'])
+    const { port, calls } = fakePort(['Cash'])
     const outcome = await sendDraft(draft, port)
 
     expect(outcome.ok).toBe(false)
     if (outcome.ok) return
     expect(outcome.unsent).toEqual(['Cash'])
+    const food = draft.expense.find((top) => top.name === 'Food')!
+    expect(outcome.state.created[food.key]).toBe('id-Food')
+    expect(outcome.state.created[food.children[0]!.key]).toBe(`id-${food.children[0]!.name}`)
+    expect(Object.keys(outcome.state.created)).toHaveLength(categoriesIn(draft) + 2)
+
+    calls.length = 0
+    expect(await sendDraft(draft, port, outcome.state)).toEqual({ ok: true, workspaceId: 'ws' })
+    expect(calls).toEqual([
+      { kind: 'account', body: { name: 'Cash', icon: null, currency: 'USD', initialBalance: null } },
+    ])
   })
 
   test('reports progress up to totalOf', async () => {

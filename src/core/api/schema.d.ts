@@ -186,6 +186,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspaceId}/categories/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a category tree */
+        post: operations["createCategoryTree"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspaceId}/archive": {
         parameters: {
             query?: never;
@@ -437,6 +454,23 @@ export interface paths {
         };
         /** Fetch the caller's profile */
         get: operations["getCurrentProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/icons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the icon names */
+        get: operations["getRegisteredIcons"];
         put?: never;
         post?: never;
         delete?: never;
@@ -768,6 +802,28 @@ export interface components {
             parentId: string;
             icon?: string | null;
         };
+        CategoryTreeNodeRequest: {
+            name: string;
+            icon?: string | null;
+            children?: components["schemas"]["CategoryTreeNodeRequest"][];
+        };
+        CategoryTreeTopNodeRequest: {
+            /** Format: uuid */
+            parentId: string;
+            name: string;
+            icon?: string | null;
+            children?: components["schemas"]["CategoryTreeNodeRequest"][];
+        };
+        CreateCategoryTreeRequest: {
+            nodes: components["schemas"]["CategoryTreeTopNodeRequest"][];
+        };
+        CategoryTreeNodeResponse: {
+            category: components["schemas"]["CategoryResponse"];
+            children: components["schemas"]["CategoryTreeNodeResponse"][];
+        };
+        ListResponseCategoryTreeNodeResponse: {
+            items: components["schemas"]["CategoryTreeNodeResponse"][];
+        };
         CreateAccountRequest: {
             name: string;
             currency: string;
@@ -1084,6 +1140,12 @@ export interface components {
         UserIdResponse: {
             /** Format: uuid */
             userId: string;
+        };
+        IconEntryResponse: {
+            name: string;
+        };
+        ListResponseIconEntryResponse: {
+            items: components["schemas"]["IconEntryResponse"][];
         };
     };
     responses: never;
@@ -2282,6 +2344,73 @@ export interface operations {
             };
         };
     };
+    createCategoryTree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCategoryTreeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created all or nothing, in the request's order; each `kind` from its top-level parent's branch */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListResponseCategoryTreeNodeResponse"];
+                };
+            };
+            /** @description Malformed body, over 200 nodes, no such parent, or an invalid node named by its path */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CoreProblem"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authorized */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such workspace for this caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CoreProblem"];
+                };
+            };
+            /** @description A parent is archived or an Others, named by the node's path */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["CoreProblem"];
+                };
+            };
+        };
+    };
     archiveWorkspace: {
         parameters: {
             query: {
@@ -3373,6 +3502,40 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserProfileResponse"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authorized */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRegisteredIcons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every name an icon field accepts, in a fixed order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListResponseIconEntryResponse"];
                 };
             };
             /** @description Not authenticated */

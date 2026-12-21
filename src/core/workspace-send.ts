@@ -1,17 +1,20 @@
-import { api, dataOf, type Account, type Category, type Workspace } from './api'
+import {
+  api,
+  dataOf,
+  type Account,
+  type Category,
+  type CategoryTreeCreated,
+  type CategoryTreeNode,
+  type CategoryTreeTopNode,
+  type Workspace,
+} from './api'
 import { toDecimal } from './decimal'
 import type { Draft, DraftAccount, DraftCategory } from './workspace-draft'
-
-// Temporary until Core's tree endpoint (4.32): the tree goes with the single create request, the top level
-// first and the children after, since a child needs its parent's id
 
 export interface SendPort {
   createWorkspace(body: { workspaceName: string; defaultCurrency: string }): Promise<Workspace>
   listCategories(workspaceId: string): Promise<Category[]>
-  createCategory(
-    workspaceId: string,
-    body: { name: string; parentId: string; icon: string | null },
-  ): Promise<Category>
+  createTree(workspaceId: string, nodes: CategoryTreeTopNode[]): Promise<CategoryTreeCreated[]>
   createAccount(
     workspaceId: string,
     body: { name: string; icon: string | null; currency: string; initialBalance: number | null },
@@ -26,13 +29,13 @@ export const apiPort: SendPort = {
         params: { path: { workspaceId }, query: { includeArchived: false } },
       }),
     ).items,
-  createCategory: async (workspaceId, body) =>
+  createTree: async (workspaceId, nodes) =>
     dataOf(
-      await api.POST('/api/v1/workspaces/{workspaceId}/categories', {
+      await api.POST('/api/v1/workspaces/{workspaceId}/categories/tree', {
         params: { path: { workspaceId } },
-        body,
+        body: { nodes },
       }),
-    ),
+    ).items,
   createAccount: async (workspaceId, body) =>
     dataOf(
       await api.POST('/api/v1/workspaces/{workspaceId}/accounts', {
@@ -51,27 +54,30 @@ export interface SendState {
 export type SendOutcome =
   { ok: true; workspaceId: string } | { ok: false; state: SendState; error: Error; unsent: string[] }
 
-interface Placed {
-  category: DraftCategory
+interface Branch {
   root: 'EXPENSE_ROOT' | 'INCOME_ROOT'
-  parentKey: string | null
+  tree: DraftCategory[]
 }
 
-const placed = (draft: Draft): Placed[] => {
-  const walk = (tree: DraftCategory[], root: Placed['root'], parentKey: string | null): Placed[] =>
-    tree.flatMap((category) => [
-      { category, root, parentKey },
-      ...walk(category.children, root, category.key),
-    ])
-  return [
-    ...(draft.skipped.expense ? [] : walk(draft.expense, 'EXPENSE_ROOT', null)),
-    ...(draft.skipped.income ? [] : walk(draft.income, 'INCOME_ROOT', null)),
-  ]
-}
+const branchesOf = (draft: Draft): Branch[] => [
+  ...(draft.skipped.expense ? [] : [{ root: 'EXPENSE_ROOT' as const, tree: draft.expense }]),
+  ...(draft.skipped.income ? [] : [{ root: 'INCOME_ROOT' as const, tree: draft.income }]),
+]
+
+const flatten = (tree: DraftCategory[]): DraftCategory[] =>
+  tree.flatMap((category) => [category, ...flatten(category.children)])
+
+const categoriesOf = (draft: Draft): DraftCategory[] => branchesOf(draft).flatMap(({ tree }) => flatten(tree))
+
+const toNode = (category: DraftCategory): CategoryTreeNode => ({
+  name: category.name,
+  icon: category.icon,
+  children: category.children.map(toNode),
+})
 
 const accountsOf = (draft: Draft): DraftAccount[] => (draft.skipped.accounts ? [] : draft.accounts)
 
-export const totalOf = (draft: Draft): number => 1 + placed(draft).length + accountsOf(draft).length
+export const totalOf = (draft: Draft): number => 1 + categoriesOf(draft).length + accountsOf(draft).length
 
 const asError = (reason: unknown) => (reason instanceof Error ? reason : new Error(String(reason)))
 
@@ -83,7 +89,7 @@ export async function sendDraft(
 ): Promise<SendOutcome> {
   const created = { ...state.created }
   let workspaceId = state.workspaceId
-  const categories = placed(draft)
+  const categories = categoriesOf(draft)
   const accounts = accountsOf(draft)
   const count = () => (workspaceId ? 1 : 0) + Object.keys(created).length
 
@@ -92,7 +98,7 @@ export async function sendDraft(
     state: { workspaceId, created },
     error: asError(error),
     unsent: [
-      ...categories.filter(({ category }) => !(category.key in created)).map(({ category }) => category.name),
+      ...categories.filter((category) => !(category.key in created)).map((category) => category.name),
       ...accounts.filter((account) => !(account.key in created)).map((account) => account.name),
     ],
   })
@@ -124,37 +130,27 @@ export async function sendDraft(
   }
   const id = workspaceId
 
-  const pending = categories.filter(({ category }) => !(category.key in created))
-  if (pending.length > 0) {
-    let roots: Category[]
+  if (categories.some((category) => !(category.key in created))) {
     try {
-      roots = await port.listCategories(id)
+      const roots = await port.listCategories(id)
+      const rootId = (code: Branch['root']) => roots.find((category) => category.systemCode === code)!.id
+      const branches = branchesOf(draft)
+      const tops = branches.flatMap(({ tree }) => tree)
+      const answered = await port.createTree(
+        id,
+        branches.flatMap(({ root, tree }) =>
+          tree.map((category) => ({ ...toNode(category), parentId: rootId(root) })),
+        ),
+      )
+      const record = (tree: DraftCategory[], nodes: CategoryTreeCreated[]) =>
+        tree.forEach((category, index) => {
+          created[category.key] = nodes[index]!.category.id
+          record(category.children, nodes[index]!.children)
+        })
+      record(tops, answered)
+      onSent?.(count())
     } catch (error) {
       return failed(error)
-    }
-    const rootId = (code: Placed['root']) => roots.find((category) => category.systemCode === code)!.id
-    const send = ({ category, root, parentKey }: Placed) =>
-      port.createCategory(id, {
-        name: category.name,
-        parentId: parentKey === null ? rootId(root) : created[parentKey]!,
-        icon: category.icon,
-      })
-
-    const topLevel = pending.filter(({ parentKey }) => parentKey === null)
-    const topFailure = await stage(
-      topLevel.map((each) => ({ ...each, key: each.category.key })),
-      send,
-    )
-    if (topFailure !== undefined) {
-      return failed(topFailure)
-    }
-    const children = pending.filter(({ parentKey }) => parentKey !== null && parentKey in created)
-    const childFailure = await stage(
-      children.map((each) => ({ ...each, key: each.category.key })),
-      send,
-    )
-    if (childFailure !== undefined) {
-      return failed(childFailure)
     }
   }
 
