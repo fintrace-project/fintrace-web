@@ -10,9 +10,11 @@ export interface ImportUpload {
   mutate(variables: { source: ImportSource; file: File }): void
 }
 
-// A 504 is the BFF giving up on the upload, not the import failing, so it is told apart from a refusal
+// A gateway giving up on the upload, not the import failing, so it is told apart from a refusal
+const GATEWAY_FAILURES = [502, 504, 520, 524]
+
 export const uploadTimedOut = (upload: ImportUpload) =>
-  upload.error instanceof ApiError && upload.error.status === 504
+  upload.error instanceof ApiError && GATEWAY_FAILURES.includes(upload.error.status)
 
 // Whether the upload is running or has ended, so what it shows outranks the workspace's status
 export const uploadStarted = (upload: ImportUpload) =>
