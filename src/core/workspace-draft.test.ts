@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { childrenOf, lineage, othersOf, rootOf } from './categories'
 import {
   addCategory,
+  defaultName,
   draftCategories,
   draftRootId,
   editAccount,
@@ -35,6 +36,18 @@ const sample = (): DraftCategory[] => [
   },
   leaf('health', 'Health'),
 ]
+
+describe('defaultName', () => {
+  test('a user with no workspace by that name gets the plain one', () => {
+    expect(defaultName([])).toBe('My finances')
+    expect(defaultName(['Personal'])).toBe('My finances')
+  })
+
+  test('a taken name is numbered from 2, skipping numbers also taken, whatever their case or spacing', () => {
+    expect(defaultName(['My finances'])).toBe('My finances 2')
+    expect(defaultName(['my finances ', 'MY FINANCES 2', 'My finances 4'])).toBe('My finances 3')
+  })
+})
 
 describe('nameProblem', () => {
   test('a name Core accepts has no problem', () => {

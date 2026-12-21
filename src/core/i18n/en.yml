@@ -553,6 +553,9 @@ workspaceNew:
   title: New workspace
   panel: Workspace
   namePlaceholder: Personal
+  # The name the form starts with; the numbered one when the user already has a workspace by that name
+  defaultName: My finances
+  defaultNameNumbered: My finances {{n}}
   howToStart: How to start
   empty:
     title: Start empty

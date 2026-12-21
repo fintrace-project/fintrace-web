@@ -582,6 +582,8 @@ declare const messages: {
     readonly title: "New workspace"
     readonly panel: "Workspace"
     readonly namePlaceholder: "Personal"
+    readonly defaultName: "My finances"
+    readonly defaultNameNumbered: "My finances {{n}}"
     readonly howToStart: "How to start"
     readonly empty: {
       readonly title: "Start empty"

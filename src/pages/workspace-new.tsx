@@ -11,7 +11,7 @@ import { WizardAccountsStep } from '@/components/wizard-accounts-step'
 import { WizardCategoriesStep } from '@/components/wizard-categories-step'
 import { WizardWorkspaceStep } from '@/components/wizard-workspace-step'
 import { hasFieldErrors, type Workspace } from '@/core/api'
-import { newDraft, type Draft } from '@/core/workspace-draft'
+import { defaultName, newDraft, type Draft } from '@/core/workspace-draft'
 import { apiPort, sendDraft, totalOf, type SendOutcome, type SendState } from '@/core/workspace-send'
 import { uploadStarted } from '@/core/import-upload'
 import { useImportNew } from '@/hooks/use-workspace-mutations'
@@ -67,7 +67,10 @@ export function WorkspaceNewPage() {
   const queryClient = useQueryClient()
   const workspaces = useWorkspaces()
   // A new workspace most likely keeps the currency of the latest one; read once, as the starting value
-  const [draft, setDraft] = useState(() => newDraft(latestCurrency(workspaces.data) ?? 'EUR'))
+  const [draft, setDraft] = useState(() => ({
+    ...newDraft(latestCurrency(workspaces.data) ?? 'EUR'),
+    name: defaultName(workspaces.data?.map((workspace) => workspace.name) ?? []),
+  }))
   const [step, setStep] = useState<Step>(WORKSPACE_STEP)
   const [sending, setSending] = useState<{ sent: number } | null>(null)
   const [failure, setFailure] = useState<Failure | null>(null)

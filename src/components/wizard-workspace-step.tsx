@@ -34,6 +34,8 @@ export function WizardWorkspaceStep({
             maxLength={NAME_MAX}
             placeholder={t('workspaceNew.namePlaceholder')}
             autoFocus
+            // The suggested name goes with the first keystroke
+            onFocus={(event) => event.target.select()}
             className="h-11 bg-card"
           />
         </Field>
