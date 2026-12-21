@@ -1,6 +1,6 @@
 import { Trans, useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import { ApiError, ForbiddenError, problemOf } from '@/core/api'
+import { ApiError, EdgeChallengeError, ForbiddenError, problemOf } from '@/core/api'
 
 // Refusals a user can walk into, said in our words; Core's `detail` stays a developer's, naming ids
 const OWN_WORDS = ['WORKSPACE_READ_ONLY', 'ACCOUNT_ARCHIVED', 'CATEGORY_ARCHIVED'] as const
@@ -26,10 +26,10 @@ export function Problem({ error, onReload }: { error: Error; onReload?: () => vo
       </span>
     )
   }
-  if (error instanceof ForbiddenError) {
+  if (error instanceof ForbiddenError || error instanceof EdgeChallengeError) {
     return (
       <span role="alert" className="text-sm text-destructive">
-        {t('errors.forbidden')}
+        {t(error instanceof ForbiddenError ? 'errors.forbidden' : 'errors.challenged')}
       </span>
     )
   }

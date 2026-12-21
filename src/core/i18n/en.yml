@@ -30,6 +30,7 @@ errors:
   loadCategories: Could not load categories.
   changedElsewhere: This changed in another tab or device. Reload to get the latest, then try again.
   forbidden: You do not have access to do this.
+  challenged: The connection's security check has expired. Reload the page to pass it again.
   serverAnswered: The server could not do this (error {{status}}). Try again in a moment.
   network: Could not reach the server. Check your connection and try again.
   unexpected: Something went wrong. Try again.

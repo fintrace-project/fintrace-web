@@ -55,6 +55,13 @@ export class ForbiddenError extends Error {
   }
 }
 
+export class EdgeChallengeError extends Error {
+  constructor() {
+    super('Challenged by the edge')
+    this.name = 'EdgeChallengeError'
+  }
+}
+
 export class ApiError extends Error {
   readonly status: number
   // Core's and the BFF's refusals are problem+json; absent when the answer was not
@@ -80,6 +87,9 @@ export const hasFieldErrors = (error: Error) => (problemOf(error)?.errors?.lengt
 const isJson = (response: Response) => response.headers.get('Content-Type')?.includes('json') ?? false
 
 async function refuseFailures(path: string, response: Response): Promise<void> {
+  if (response.headers.get('cf-mitigated') === 'challenge') {
+    throw new EdgeChallengeError()
+  }
   if (response.status === 401) {
     throw new UnauthorizedError()
   }

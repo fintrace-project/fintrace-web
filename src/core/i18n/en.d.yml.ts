@@ -28,6 +28,7 @@ declare const messages: {
     readonly loadCategories: "Could not load categories."
     readonly changedElsewhere: "This changed in another tab or device. Reload to get the latest, then try again."
     readonly forbidden: "You do not have access to do this."
+    readonly challenged: "The connection's security check has expired. Reload the page to pass it again."
     readonly serverAnswered: "The server could not do this (error {{status}}). Try again in a moment."
     readonly network: "Could not reach the server. Check your connection and try again."
     readonly unexpected: "Something went wrong. Try again."
