@@ -1,4 +1,5 @@
 import type { AccountFeedItem, WorkspaceFeedItem } from '@/core/api'
+import { localDateOf } from '@/core/time-zone'
 
 type FeedItem = WorkspaceFeedItem | AccountFeedItem
 export type OperationItem = Extract<FeedItem, { type: 'OPERATION' }>
@@ -6,6 +7,17 @@ export type DifferenceItem = Extract<FeedItem, { type: 'DIFFERENCE' }>
 
 export type FeedRow =
   { kind: 'ITEM'; item: FeedItem; difference?: DifferenceItem } | { kind: 'RUN'; items: OperationItem[] }
+
+// The feed by day, each item on its date as written, never the reader's (§6.5). Rows come newest instant
+// first, so rows written at different offsets can bring a date back after another: it rejoins its panel.
+export function feedDays<T extends { occurredAt: string }>(items: T[]): { day: string; items: T[] }[] {
+  const days = new Map<string, T[]>()
+  for (const item of items) {
+    const day = localDateOf(item.occurredAt)
+    days.set(day, [...(days.get(day) ?? []), item])
+  }
+  return [...days].map(([day, ofDay]) => ({ day, items: ofDay }))
+}
 
 // The date is the caller's: it passes one day's items
 const sameRun = (a: OperationItem, b: OperationItem) =>

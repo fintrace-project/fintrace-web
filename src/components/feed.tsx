@@ -28,7 +28,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Account, AccountFeedItem, TransferFeedItem, TransferLeg, WorkspaceFeedItem } from '@/core/api'
-import { dayTotals, feedRows, runTotal, type DifferenceItem, type OperationItem } from '@/core/feed-rows'
+import {
+  dayTotals,
+  feedDays,
+  feedRows,
+  runTotal,
+  type DifferenceItem,
+  type OperationItem,
+} from '@/core/feed-rows'
 import {
   formatMoney,
   formatOperationAmount,
@@ -735,14 +742,7 @@ function FeedList({
     window.scrollTo(0, 0)
   }
 
-  const days: { day: string; items: FeedItem[] }[] = []
-  for (const item of items) {
-    const day = item.occurredAt.slice(0, 10)
-    if (days.at(-1)?.day !== day) {
-      days.push({ day, items: [] })
-    }
-    days.at(-1)!.items.push(item)
-  }
+  const days = feedDays(items)
 
   return (
     <div ref={list} className="flex flex-col gap-6 [overflow-anchor:none]">

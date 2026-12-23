@@ -13,6 +13,7 @@ import { DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/di
 import { formStrip } from '@/lib/form-strip'
 import { hasFieldErrors, problemOf, type Account, type TransferFeedItem, type Workspace } from '@/core/api'
 import { nowLocal } from '@/core/dates'
+import { sentAt, wallClockOf } from '@/core/time-zone'
 import { impliedRate, toDecimal } from '@/core/decimal'
 import { formatRate } from '@/core/format'
 import { useCreateTransfer, useReviseTransfer } from '@/hooks/use-transfer-mutations'
@@ -82,7 +83,9 @@ function TransferFields({
   )
   const [amount, setAmount] = useState(filled ? String(filled.source.amount) : typed)
   const [received, setReceived] = useState(filled ? String(filled.target.amount) : '')
-  const [occurredAt, setOccurredAt] = useState(() => transfer?.occurredAt.slice(0, 16) ?? nowLocal())
+  const [occurredAt, setOccurredAt] = useState(() =>
+    transfer ? wallClockOf(transfer.occurredAt) : nowLocal(),
+  )
   // Half-turns of the swap arrow, so each press visibly does something
   const [turns, setTurns] = useState(0)
   const [comment, setComment] = useState(filled?.comment ?? '')
@@ -128,7 +131,7 @@ function TransferFields({
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const body = {
-      occurredAt,
+      occurredAt: sentAt(occurredAt, transfer?.occurredAt),
       source: { accountId: source.id, amount: toDecimal(amount) ?? 0 },
       // One figure typed in one currency is the same figure on both legs
       target: { accountId: target.id, amount: toDecimal(twoAmounts ? received : amount) ?? 0 },

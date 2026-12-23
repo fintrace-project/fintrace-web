@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, dataOf, type Account, type AccountBalance } from '@/core/api'
+import { browserZone } from '@/core/time-zone'
 
 // Archived accounts included, in this one query: the pages split them apart, and a write swaps its account in place
 export function useAccounts(workspaceId: string) {
@@ -22,7 +23,7 @@ export function useAccountBalances(workspaceId: string, asOf?: string) {
     queryFn: async ({ signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/statistics/balances/accounts', {
-          params: { path: { workspaceId }, query: { includeArchived: true, asOf } },
+          params: { path: { workspaceId }, query: { includeArchived: true, asOf, timeZone: browserZone() } },
           signal,
         }),
       ).balances,
@@ -38,7 +39,10 @@ export function useCurrencyTotals(workspaceId: string, targetCurrency?: string, 
     queryFn: async ({ signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/statistics/balances/currencies', {
-          params: { path: { workspaceId }, query: { includeArchived: true, targetCurrency, asOf } },
+          params: {
+            path: { workspaceId },
+            query: { includeArchived: true, targetCurrency, asOf, timeZone: browserZone() },
+          },
           signal,
         }),
       ).totals,

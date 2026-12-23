@@ -2590,7 +2590,10 @@ export interface operations {
     };
     createNewAccount: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description The caller's IANA time zone; an initial balance is dated now at its offset */
+                timeZone: string;
+            };
             header?: never;
             path: {
                 workspaceId: string;
@@ -2612,7 +2615,7 @@ export interface operations {
                     "*/*": components["schemas"]["AccountResponse"];
                 };
             };
-            /** @description Malformed body, or unknown currency */
+            /** @description Malformed body, unknown currency, or a missing or unknown `timeZone` */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2749,7 +2752,10 @@ export interface operations {
     };
     createNewBalanceAnchor: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description The caller's IANA time zone; the anchor is dated now at its offset */
+                timeZone: string;
+            };
             header?: never;
             path: {
                 workspaceId: string;
@@ -2772,7 +2778,7 @@ export interface operations {
                     "*/*": components["schemas"]["BalanceAnchorResponse"];
                 };
             };
-            /** @description Malformed body */
+            /** @description Malformed body, or a missing or unknown `timeZone` */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2817,7 +2823,9 @@ export interface operations {
     };
     getWeekdays: {
         parameters: {
-            query?: {
+            query: {
+                /** @description The caller's IANA time zone; it decides which day is today */
+                timeZone: string;
                 from?: string;
                 to?: string;
                 accountIds?: string[];
@@ -2842,7 +2850,7 @@ export interface operations {
                     "*/*": components["schemas"]["WeekdaysResponse"];
                 };
             };
-            /** @description `from` after `to`, `day` outside the period or after today, an unknown `targetCurrency`, or an `accountIds` not in this workspace */
+            /** @description `from` after `to`, `day` outside the period or after today, an unknown `targetCurrency`, an `accountIds` not in this workspace, or a missing or unknown `timeZone` */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2879,6 +2887,8 @@ export interface operations {
     getCategoryTotals: {
         parameters: {
             query: {
+                /** @description The caller's IANA time zone; it decides which day is today */
+                timeZone: string;
                 currency?: string;
                 kind: components["schemas"]["CategoryKind"];
                 from?: string;
@@ -2904,7 +2914,7 @@ export interface operations {
                     "*/*": components["schemas"]["CategoryTotalsResponse"];
                 };
             };
-            /** @description Missing or unknown `kind` or `mode`, an unknown `currency` or `targetCurrency`, `from` after `to`, or an `accountIds` not in this workspace */
+            /** @description Missing or unknown `kind`, `mode` or `timeZone`, an unknown `currency` or `targetCurrency`, `from` after `to`, or an `accountIds` not in this workspace */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2950,6 +2960,8 @@ export interface operations {
     getTopCategories: {
         parameters: {
             query: {
+                /** @description The caller's IANA time zone; it decides which day is today */
+                timeZone: string;
                 limit: number;
                 currency?: string;
                 kind: components["schemas"]["CategoryKind"];
@@ -2976,7 +2988,7 @@ export interface operations {
                     "*/*": components["schemas"]["TopCategoriesResponse"];
                 };
             };
-            /** @description Missing or unknown `kind`, an unknown `currency` or `targetCurrency`, missing `limit` or outside 1 to 100, `from` after `to`, or an `accountIds` not in this workspace */
+            /** @description Missing or unknown `kind` or `timeZone`, an unknown `currency` or `targetCurrency`, missing `limit` or outside 1 to 100, `from` after `to`, or an `accountIds` not in this workspace */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3013,6 +3025,8 @@ export interface operations {
     getCashflow: {
         parameters: {
             query: {
+                /** @description The caller's IANA time zone; it decides which day is today */
+                timeZone: string;
                 granularity: components["schemas"]["Granularity"];
                 from?: string;
                 to?: string;
@@ -3038,7 +3052,7 @@ export interface operations {
                     "*/*": components["schemas"]["CashflowResponse"];
                 };
             };
-            /** @description Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace */
+            /** @description Missing or unknown `granularity` or `timeZone`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3075,6 +3089,8 @@ export interface operations {
     getBalancesSeries: {
         parameters: {
             query: {
+                /** @description The caller's IANA time zone; it decides which day is today */
+                timeZone: string;
                 granularity: components["schemas"]["Granularity"];
                 from?: string;
                 to?: string;
@@ -3099,7 +3115,7 @@ export interface operations {
                     "*/*": components["schemas"]["BalancesSeriesResponse"];
                 };
             };
-            /** @description Missing or unknown `granularity`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace */
+            /** @description Missing or unknown `granularity` or `timeZone`, more than 2,000 buckets, `from` after `to`, an unknown `targetCurrency`, or an `accountIds` not in this workspace */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3135,7 +3151,9 @@ export interface operations {
     };
     getBalancesByCurrencies: {
         parameters: {
-            query?: {
+            query: {
+                /** @description The caller's IANA time zone; it decides which day is today */
+                timeZone: string;
                 asOf?: string;
                 since?: string;
                 includeArchived?: boolean;
@@ -3158,7 +3176,7 @@ export interface operations {
                     "*/*": components["schemas"]["BalancesByCurrenciesResponse"];
                 };
             };
-            /** @description Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or an unknown `targetCurrency` */
+            /** @description Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, an unknown `targetCurrency`, or a missing or unknown `timeZone` */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3194,7 +3212,9 @@ export interface operations {
     };
     getBalancesByAccounts: {
         parameters: {
-            query?: {
+            query: {
+                /** @description The caller's IANA time zone; it decides which day is today */
+                timeZone: string;
                 asOf?: string;
                 includeArchived?: boolean;
             };
@@ -3215,7 +3235,7 @@ export interface operations {
                     "*/*": components["schemas"]["BalancesByAccountsResponse"];
                 };
             };
-            /** @description Malformed `asOf` or `includeArchived` */
+            /** @description Malformed `asOf` or `includeArchived`, or a missing or unknown `timeZone` */
             400: {
                 headers: {
                     [name: string]: unknown;

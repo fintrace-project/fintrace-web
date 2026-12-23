@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, dataOf, type CategoryKind } from '@/core/api'
 import type { DateWindow } from '@/core/charts/windows'
+import { browserZone } from '@/core/time-zone'
 
 // The largest top-level categories of one kind over a period — all time when none is given — every currency
 // converted into the target and ranked by Core, the rest as Core's `other` (3.8c, 4.13c). With `only`, the target
@@ -47,6 +48,7 @@ export function useTopCategories(
               from,
               to,
               accountIds: accounts,
+              timeZone: browserZone(),
             },
           },
           signal,

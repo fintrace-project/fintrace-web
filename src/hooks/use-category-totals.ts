@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, dataOf, type CategoryKind } from '@/core/api'
 import type { DateWindow } from '@/core/charts/windows'
+import { browserZone } from '@/core/time-zone'
 
 // Every category of one kind with its own and rolled-up totals over a period, all time when none is given (§11.2),
 // every currency converted into the target (4.13c). Under the workspace's key, so every write refreshes it; the
@@ -30,6 +31,7 @@ export function useCategoryTotals(
               from,
               to,
               accountIds: accounts,
+              timeZone: browserZone(),
             },
           },
           signal,
