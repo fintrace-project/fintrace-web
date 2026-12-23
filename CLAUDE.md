@@ -63,7 +63,11 @@ Adding a library outside this list needs the owner's agreement first.
   spec — whose 422 carries the failed job as the result to show; and `getSession`, the BFF's own
   `/auth/session`, asked once on entry to send a visitor with no session to `/welcome`. A new
   import source is an entry in `src/core/import-sources.ts` and a route in the BFF.
-- **Timestamps are floating local wall-clock values** (`YYYY-MM-DDTHH:mm`): never convert to UTC.
+- **A time travels with its offset** (§6.4, §6.5), through `src/core/time-zone.ts` only: sent with the
+  offset its own date has in the browser's zone (`withOffset`), an edit's untouched time sent back as it
+  came (`sentAt`), shown and grouped as written (`localDateOf`, `formatDateTime`), compared by instant
+  (`compareInstants`) — never through a `Date` in the browser's zone. Every call that has a "today" or
+  "now" carries `timeZone=browserZone()`.
 - **No token in JavaScript.** The BFF holds the session; the browser has only a cookie.
 - **Mobile-first**: lay out for a phone first, widen from `md`. No hover-only controls; touch
   targets about 44 px. On a touch screen a chart must let one finger scroll the page (spike 4.1).

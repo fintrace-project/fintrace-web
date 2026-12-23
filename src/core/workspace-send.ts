@@ -9,6 +9,7 @@ import {
   type Workspace,
 } from './api'
 import { toDecimal } from './decimal'
+import { browserZone } from './time-zone'
 import type { Draft, DraftAccount, DraftCategory } from './workspace-draft'
 
 export interface SendPort {
@@ -39,7 +40,7 @@ export const apiPort: SendPort = {
   createAccount: async (workspaceId, body) =>
     dataOf(
       await api.POST('/api/v1/workspaces/{workspaceId}/accounts', {
-        params: { path: { workspaceId } },
+        params: { path: { workspaceId }, query: { timeZone: browserZone() } },
         body,
       }),
     ),

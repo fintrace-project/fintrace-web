@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from 'openapi-fetch'
+import { browserZone } from '../time-zone'
 import type { components, paths } from './schema'
 
 // Same-origin requests: the browser sends the BFF's session cookie, and no token reaches JavaScript.
@@ -144,10 +145,12 @@ export async function getSession(signal?: AbortSignal): Promise<Session> {
 
 // Uploads go to an importer, not Core, and the generated paths leave `/import` out, so this call is
 // written by hand on Core's generated job type, which every importer answers in. A refused import
-// answers 422 with the FAILED job and its problems: that is the result to show, not a failure.
+// answers 422 with the FAILED job and its problems: that is the result to show, not a failure. The dump's
+// wall-clock times are read in the browser's zone.
 export async function importDump(path: string, file: File): Promise<ImportJob> {
   const body = new FormData()
   body.append('file', file)
+  body.append('timeZone', browserZone())
   const response = await fetch(path, { method: 'POST', body, headers: { Accept: 'application/json' } })
   const type = response.headers.get('Content-Type') ?? ''
   if (response.status === 422 && type.includes('json') && !type.includes('problem+json')) {

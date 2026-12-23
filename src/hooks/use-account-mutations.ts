@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api, dataOf, type Account } from '@/core/api'
+import { browserZone } from '@/core/time-zone'
 
 export function useCreateAccount(workspaceId: string) {
   const queryClient = useQueryClient()
@@ -12,7 +13,7 @@ export function useCreateAccount(workspaceId: string) {
     }) =>
       dataOf(
         await api.POST('/api/v1/workspaces/{workspaceId}/accounts', {
-          params: { path: { workspaceId } },
+          params: { path: { workspaceId }, query: { timeZone: browserZone() } },
           body,
         }),
       ),

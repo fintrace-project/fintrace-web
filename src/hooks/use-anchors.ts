@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, dataOf } from '@/core/api'
+import { browserZone } from '@/core/time-zone'
 import { refetchWorkspace } from '@/hooks/use-operation-mutations'
 
 // Under the workspace's key, so any write that moves a balance also re-reads the anchor's difference
@@ -34,7 +35,7 @@ export function useCreateAnchor(workspaceId: string, accountId: string) {
     mutationFn: async (value: number) =>
       dataOf(
         await api.POST('/api/v1/workspaces/{workspaceId}/accounts/{accountId}/balance-anchors', {
-          params: { path: { workspaceId, accountId } },
+          params: { path: { workspaceId, accountId }, query: { timeZone: browserZone() } },
           body: { value },
         }),
       ),

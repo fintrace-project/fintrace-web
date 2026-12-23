@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, dataOf, type Granularity } from '@/core/api'
+import { browserZone } from '@/core/time-zone'
 
 export interface BalanceSeriesRequest {
   granularity: Granularity
@@ -44,6 +45,7 @@ export function useBalanceSeries(
               to,
               accountIds: accounts,
               targetCurrency,
+              timeZone: browserZone(),
             },
           },
           signal,

@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react'
 import { api, dataOf, type Cashflow } from '@/core/api'
 import { yearOfMonths, type DateWindow } from '@/core/charts/windows'
 import { isoDate } from '@/core/dates'
+import { browserZone } from '@/core/time-zone'
 import { heatmapWindow, yearsOf } from '@/core/heatmap'
 import type { BalanceSeriesRequest } from '@/hooks/use-balance-series'
 
@@ -56,6 +57,7 @@ function cashflowQuery(
               accountIds: accounts,
               targetCurrency,
               includeTransfers: transfers,
+              timeZone: browserZone(),
             },
           },
           signal,

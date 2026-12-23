@@ -84,10 +84,19 @@ const monthYear = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'num
 // "November 2026", for a month's first day
 export const formatMonthYear = (iso: string) => monthYear.format(new Date(`${iso.slice(0, 10)}T00:00`))
 
-const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+const dateTime = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'UTC',
+})
 
-// The wire's floating wall-clock value read as local, so the time shown is the time stored
-export const formatDateTime = (iso: string) => dateTime.format(new Date(iso))
+// A time as written, whatever the reader's zone: its fields placed in UTC and read back from UTC, so neither the
+// offset nor a daylight-saving gap of the reader's own zone moves it
+export function formatDateTime(at: string) {
+  const [year, month, day] = at.slice(0, 10).split('-').map(Number)
+  const [hours, minutes] = at.slice(11, 16).split(':').map(Number)
+  return dateTime.format(new Date(Date.UTC(year!, month! - 1, day!, hours!, minutes!)))
+}
 
 const feedDay = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',

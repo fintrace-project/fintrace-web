@@ -26,6 +26,7 @@ import {
 } from '@/core/api'
 import { othersOf } from '@/core/categories'
 import { nowLocal, outsideGap } from '@/core/dates'
+import { sentAt, wallClockOf } from '@/core/time-zone'
 import { toDecimal } from '@/core/decimal'
 import { formatDateTime } from '@/core/format'
 import { byRecentUse } from '@/core/recent'
@@ -179,23 +180,18 @@ function OperationForm({
   const [categoryId, setCategoryId] = useState(
     source?.categoryId ?? othersOf(categories, startKind)?.id ?? '',
   )
-  const [occurredAt, setOccurredAt] = useState(
-    () => operation?.occurredAt.slice(0, 16) ?? compensation?.occurredAt ?? nowLocal(),
-  )
+  // The row's own time, or the preset's microseconds before an anchor, is what goes back while the field
+  // still shows its minute
+  const original = operation?.occurredAt ?? compensation?.occurredAt
+  const [occurredAt, setOccurredAt] = useState(() => (original ? wallClockOf(original) : nowLocal()))
+  const sent = sentAt(occurredAt, original)
   const [comment, setComment] = useState(source?.comment ?? '')
   const [accountsOpen, setAccountsOpen] = useState(false)
   // Delete asks once more in the button row itself, rather than in a second dialog over this one
 
   const errorOf = (field: string) => fieldError(save.error, field)
   const fixedAccount = account.id === accountId
-  const outside = compensation && outsideGap(occurredAt, compensation.anchorAt, compensation.previousAt)
-
-  // The picker works to the minute: back on the preset's own one, the preset's microseconds return, or a
-  // previous anchor earlier in that minute would take the operation into its gap
-  const changeOccurredAt = (next: string) =>
-    setOccurredAt(
-      compensation && next === compensation.occurredAt.slice(0, 16) ? compensation.occurredAt : next,
-    )
+  const outside = compensation && outsideGap(sent, compensation.anchorAt, compensation.previousAt)
   // The amount and the pills carry no message of their own; Core's for them is listed under the pills
   const rowErrors = ['amount', 'accountId', 'occurredAt'].flatMap((field) => errorOf(field) ?? [])
 
@@ -214,7 +210,7 @@ function OperationForm({
       amount: toDecimal(amount) ?? 0,
       kind,
       accountId: account.id,
-      occurredAt,
+      occurredAt: sent,
       comment: comment.trim() || null,
     }
     if (operation) {
@@ -263,7 +259,7 @@ function OperationForm({
           <DateTimePicker
             workspaceId={workspace.id}
             value={occurredAt}
-            onChange={changeOccurredAt}
+            onChange={setOccurredAt}
             invalid={!!errorOf('occurredAt')}
             fill={!!fixedAccount}
           />
