@@ -693,6 +693,7 @@ function FeedList({
   edit,
   editTransfer,
   deleteAnchor,
+  anchorDeleting,
   bookDifference,
   swipe,
 }: {
@@ -708,6 +709,8 @@ function FeedList({
   editTransfer: (item: TransferFeedItem) => (() => void) | undefined
   // Asks to delete the anchor; undefined for all but the account's latest (§10.4)
   deleteAnchor: (item: AnchorItem) => (() => void) | undefined
+  // While its deletion is being confirmed; a row swiped away comes back once that is cancelled
+  anchorDeleting: boolean
   // Opens the form to book the difference as an operation; undefined where none can be written
   bookDifference: (item: DifferenceItem) => (() => void) | undefined
   swipe: Swipe
@@ -828,28 +831,39 @@ function FeedList({
                       {content}
                     </EditableRow>
                   ) : onDelete ? (
-                    // Laid out as EditableRow is, so its figure and icon line up with the operations' figure and menu
-                    <div className={cn(bleed, 'flex items-center')}>
-                      <div
-                        className={cn(
-                          rowLayout,
-                          'min-w-0 flex-1 px-4 not-pointer-coarse:pr-2 md:px-5 md:not-pointer-coarse:pr-2',
-                        )}
-                      >
-                        {content}
-                      </div>
-                      <span className="mr-1 flex shrink-0 md:mr-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label={t('anchors.delete.action')}
-                          onClick={onDelete}
-                          className="size-9 rounded-control text-muted-foreground pointer-coarse:size-11"
+                    // Laid out as EditableRow is: on touch a swipe left asks to delete, as for an operation, and the
+                    // row comes back if that is cancelled; the button is for a pointer, where the menus' column is
+                    <SwipeRow
+                      toLeft={{
+                        label: t('anchors.delete.action'),
+                        icon: <Trash2 aria-hidden />,
+                        onSwipe: onDelete,
+                      }}
+                      restored={!anchorDeleting}
+                      className={bleed}
+                    >
+                      <div className="flex items-center">
+                        <div
+                          className={cn(
+                            rowLayout,
+                            'min-w-0 flex-1 px-4 not-pointer-coarse:pr-2 md:px-5 md:not-pointer-coarse:pr-2',
+                          )}
                         >
-                          <Trash2 aria-hidden />
-                        </Button>
-                      </span>
-                    </div>
+                          {content}
+                        </div>
+                        <span className="mr-1 flex shrink-0 pointer-coarse:hidden md:mr-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t('anchors.delete.action')}
+                            onClick={onDelete}
+                            className="size-9 rounded-control text-muted-foreground"
+                          >
+                            <Trash2 aria-hidden />
+                          </Button>
+                        </span>
+                      </div>
+                    </SwipeRow>
                   ) : onBook ? (
                     // Opens on a tap as an operation's row does; no menu beside it, so its figure is held in the
                     // menu-less rows' line by padding, restated from md (conventions.md)
@@ -1027,6 +1041,7 @@ export function Feed({
         edit={edit}
         editTransfer={editTransfer}
         deleteAnchor={deleteAnchor}
+        anchorDeleting={deletingAnchor}
         bookDifference={bookDifference}
         swipe={swipe}
       />
