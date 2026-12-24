@@ -19,7 +19,7 @@ export function Panel({
     <section className={cn('flex flex-col gap-3 rounded-2xl border bg-card px-5 py-3', className)}>
       {/* No height of its own: an action's touch target overlaps the padding, so the title sits 12 px from the edge */}
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-bold">{title}</h2>
+        <h2 className="min-w-0 truncate text-base font-bold">{title}</h2>
         {action}
       </div>
       {children}
@@ -31,5 +31,5 @@ export function Panel({
 }
 
 export function Pending({ children }: { children: ReactNode }) {
-  return <p className="text-sm text-muted-foreground">{children}</p>
+  return <p className="text-sm wrap-anywhere text-muted-foreground">{children}</p>
 }

@@ -5,7 +5,7 @@ import { CurrencySelect } from '@/components/currency-select'
 import { Field } from '@/components/field'
 import { Input } from '@/components/ui/input'
 import { fieldError } from '@/core/api'
-import { NAME_MAX, withCurrency, type Draft } from '@/core/workspace-draft'
+import { withCurrency, type Draft } from '@/core/workspace-draft'
 import { cn } from '@/lib/utils'
 
 type Start = Draft['start']
@@ -13,25 +13,29 @@ type Start = Draft['start']
 export function WizardWorkspaceStep({
   draft,
   error,
+  refused,
   onChange,
 }: {
   draft: Draft
   error: Error | null
+  // The name refused here, before anything was sent
+  refused: string | null
   onChange: (draft: Draft) => void
 }) {
   const { t } = useTranslation()
   const setStart = (start: Start) => onChange({ ...draft, start })
+  const nameError = refused ?? fieldError(error, 'workspaceName')
 
   return (
     <div className="flex flex-col gap-5">
       <div className="grid gap-4 sm:grid-cols-[minmax(0,20rem)_auto]">
-        <Field id="new-workspace-name" label={t('common.name')} error={fieldError(error, 'workspaceName')}>
+        <Field id="new-workspace-name" label={t('common.name')} error={nameError}>
           <Input
             id="new-workspace-name"
+            aria-invalid={!!nameError}
             value={draft.name}
             onChange={(event) => onChange({ ...draft, name: event.target.value })}
             required
-            maxLength={NAME_MAX}
             placeholder={t('workspaceNew.namePlaceholder')}
             autoFocus
             // The suggested name goes with the first keystroke

@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { toDecimal } from '@/core/decimal'
 import { formatMoney } from '@/core/format'
-import { editAccount, nameProblem, type DraftAccount } from '@/core/workspace-draft'
+import { nameProblem } from '@/core/names'
+import { editAccount, type DraftAccount } from '@/core/workspace-draft'
 
 // Which account the dialog is open for: a new one, or a drafted one
 type Editing = { kind: 'add' } | { kind: 'edit'; account: DraftAccount }

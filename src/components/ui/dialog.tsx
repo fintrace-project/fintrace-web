@@ -69,7 +69,7 @@ function DialogContent({
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="dialog-header" className={cn('flex flex-col gap-2', className)} {...props} />
+  return <div data-slot="dialog-header" className={cn('flex min-w-0 flex-col gap-2', className)} {...props} />
 }
 
 function DialogFooter({
@@ -103,7 +103,8 @@ function DialogTitle({ className, ...props }: React.ComponentProps<typeof Dialog
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('font-heading text-base leading-none font-medium', className)}
+      // A title may carry a 60-character name: it wraps anywhere, clear of the close button
+      className={cn('font-heading pr-8 text-base leading-tight font-medium wrap-anywhere', className)}
       {...props}
     />
   )

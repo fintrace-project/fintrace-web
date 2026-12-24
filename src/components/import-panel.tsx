@@ -63,7 +63,7 @@ export function ImportPanel({
           aria-hidden
         />
         <h2 className="text-lg font-bold">{t('import.importing')}</h2>
-        <p className="max-w-sm text-sm text-muted-foreground">
+        <p className="max-w-sm text-sm wrap-anywhere text-muted-foreground">
           {t('import.importingText', { workspace: workspaceName })}
         </p>
       </section>
@@ -165,7 +165,7 @@ function DumpPicker({
             {t('import.failed')}
           </h2>
           <p className="text-sm font-semibold break-words text-destructive">{refusedFile(error)}</p>
-          <p className="text-sm">{t('import.stillEmpty', { workspace: workspaceName })}</p>
+          <p className="text-sm wrap-anywhere">{t('import.stillEmpty', { workspace: workspaceName })}</p>
         </section>
       )}
 
@@ -302,8 +302,8 @@ function ImportResult({
     return (
       <div className="flex flex-col gap-4">
         <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
-          <h2 className="flex items-center gap-2 text-base font-bold">
-            <CircleCheck className="size-5 text-positive" aria-hidden />
+          <h2 className="flex items-center gap-2 text-base font-bold wrap-anywhere">
+            <CircleCheck className="size-5 shrink-0 text-positive" aria-hidden />
             {t('import.done', { workspace: workspace.name })}
           </h2>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">

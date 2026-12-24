@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import { childrenOf, lineage, othersOf, rootOf } from './categories'
+import { nameProblem } from './names'
 import {
   addCategory,
   defaultName,
   draftCategories,
   draftRootId,
   editAccount,
-  nameProblem,
   newDraft,
   removeCategory,
   editCategory,
@@ -51,7 +51,24 @@ describe('defaultName', () => {
 
 describe('nameProblem', () => {
   test('a name Core accepts has no problem', () => {
-    for (const name of ['Food', 'Кафе', 'Café', 'Café', 'Public transport', 'A&B (2)', 'x'.repeat(30)]) {
+    for (const name of [
+      'Food',
+      'Кафе',
+      'Café',
+      'Café',
+      'Public transport',
+      'A&B (2)',
+      'Cafe\u0301',
+      'Dr. Smith',
+      'A/C',
+      '50% off',
+      'Мои деньги',
+      'Vacation \u{1F3D6}\uFE0F',
+      '\u{1F1F7}\u{1F1F8}',
+      'x'.repeat(60),
+      // 60 code points, 61 UTF-16 units
+      `${'x'.repeat(59)}\u{1F600}`,
+    ]) {
       expect(nameProblem(name), name).toBeNull()
     }
   })
@@ -59,11 +76,19 @@ describe('nameProblem', () => {
   test('a name Core refuses has a problem', () => {
     expect(nameProblem('')).toBe('required')
     expect(nameProblem('   ')).toBe('required')
-    expect(nameProblem('x'.repeat(31))).toBe('tooLong')
-    expect(nameProblem(' Food')).toBe('characters')
-    expect(nameProblem('́Cafe')).toBe('characters')
-    expect(nameProblem('Food/Drinks')).toBe('characters')
-    expect(nameProblem('Food.')).toBe('characters')
+    expect(nameProblem('x'.repeat(61))).toBe('tooLong')
+    expect(nameProblem(`${'x'.repeat(60)}\u{1F600}`)).toBe('tooLong')
+    for (const name of [
+      'Dr.\u00A0Smith',
+      ' Food',
+      '\u0301Cafe',
+      'Food\tDrinks',
+      'abc\u202Edef',
+      'ab\u200Ccd',
+      '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}',
+    ]) {
+      expect(nameProblem(name), JSON.stringify(name)).toBe('characters')
+    }
   })
 })
 

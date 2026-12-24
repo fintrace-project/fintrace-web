@@ -651,8 +651,8 @@ workspaceNew:
     transfer: Transfer
   nameProblem:
     required: Enter a name
-    tooLong: At most 30 characters
-    characters: "Start with a letter or digit; use letters, digits, spaces and - _ [ ] ( ) ' , & # @ №"
+    tooLong: At most 60 characters
+    characters: Use visible characters; no tabs, special spaces or joined emoji
     duplicate: A category here already has this name
   categories:
     expenseCaption: A starting set of expense categories. Edit, remove or add any of them before creating.

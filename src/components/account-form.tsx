@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { fieldError, hasFieldErrors } from '@/core/api'
+import { nameMessage } from '@/core/names'
 
 export interface AccountValues {
   name: string
@@ -66,7 +67,7 @@ export function AccountForm({
     event.preventDefault()
     // Portalled, but React bubbles a submit up its own tree: inside the wizard it would submit the page too
     event.stopPropagation()
-    const problem = checkName?.(trimmed.name) ?? null
+    const problem = (checkName ?? nameMessage)(trimmed.name)
     setRefused(problem)
     if (problem === null) {
       onSubmit(trimmed)
@@ -100,7 +101,6 @@ export function AccountForm({
                   }}
                   placeholder={t('accounts.create.namePlaceholder')}
                   required
-                  maxLength={30}
                   className="h-11"
                 />
               </div>

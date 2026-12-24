@@ -33,13 +33,6 @@ export interface Draft {
   skipped: { expense: boolean; income: boolean; accounts: boolean }
 }
 
-export const NAME_MAX = 30
-
-export type NameProblem = 'required' | 'tooLong' | 'characters'
-
-// Core's NAME_PATTERN (§4.13.2), so a name is refused here rather than halfway through sending
-const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N}\p{M} \-_[\]()',’&#@№]*$/u
-
 // The first of "My finances", "My finances 2", … none of the user's workspaces is called; Core would accept a clash
 export function defaultName(taken: readonly string[]): string {
   const names = new Set(taken.map((name) => name.trim().toLocaleLowerCase()))
@@ -54,16 +47,6 @@ export function defaultName(taken: readonly string[]): string {
       return numbered
     }
   }
-}
-
-export function nameProblem(name: string): NameProblem | null {
-  if (name.trim() === '') {
-    return 'required'
-  }
-  if (name.length > NAME_MAX) {
-    return 'tooLong'
-  }
-  return NAME_PATTERN.test(name) ? null : 'characters'
 }
 
 interface DefaultCategory {

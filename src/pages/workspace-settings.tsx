@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { fieldError, hasFieldErrors, type Workspace } from '@/core/api'
+import { nameMessage } from '@/core/names'
 import { useDeleteWorkspace, useEditWorkspace, useSetArchived } from '@/hooks/use-workspace-mutations'
 import { useReloadWorkspaces, useWorkspace } from '@/hooks/use-workspaces'
 
@@ -61,9 +62,16 @@ function GeneralPanel({
   const [name, setName] = useState(workspace.name)
   const [currency, setCurrency] = useState(workspace.defaultCurrency)
   const changed = name.trim() !== workspace.name || currency !== workspace.defaultCurrency
+  const [refused, setRefused] = useState<string | null>(null)
+  const nameError = refused ?? fieldError(edit.error, 'workspaceName')
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    const problem = nameMessage(name.trim())
+    setRefused(problem)
+    if (problem !== null) {
+      return
+    }
     edit.mutate({ version: workspace.version, workspaceName: name.trim(), defaultCurrency: currency })
   }
 
@@ -71,13 +79,16 @@ function GeneralPanel({
     <Panel title={t('settings.general')}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,20rem)_auto]">
-          <Field id="workspace-name" label={t('common.name')} error={fieldError(edit.error, 'workspaceName')}>
+          <Field id="workspace-name" label={t('common.name')} error={nameError}>
             <Input
               id="workspace-name"
+              aria-invalid={!!nameError}
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setName(event.target.value)
+                setRefused(null)
+              }}
               required
-              maxLength={30}
               className="h-11 bg-card"
             />
           </Field>
@@ -185,11 +196,13 @@ function DeleteConfirmation({ workspace }: { workspace: Workspace }) {
       <Field
         id="confirm-name"
         label={
-          <Trans
-            i18nKey="settings.delete.typeToConfirm"
-            values={{ name: workspace.name }}
-            components={{ b: <b className="font-bold text-foreground" /> }}
-          />
+          <span className="wrap-anywhere">
+            <Trans
+              i18nKey="settings.delete.typeToConfirm"
+              values={{ name: workspace.name }}
+              components={{ b: <b className="font-bold text-foreground" /> }}
+            />
+          </span>
         }
       >
         <Input

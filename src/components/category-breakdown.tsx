@@ -87,18 +87,20 @@ export function CategoryBreakdown({
               </button>
             </li>
             {path.map((category, at) => (
-              <li key={category.id} className="flex items-center gap-1">
-                <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+              <li key={category.id} className="flex min-w-0 items-center gap-1">
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 {at < path.length - 1 ? (
                   <button
                     type="button"
                     onClick={() => onOpen(category.id)}
-                    className="inline-flex min-h-11 items-center font-bold hover:underline md:min-h-9"
+                    className="inline-flex min-h-11 min-w-0 items-center font-bold hover:underline md:min-h-9"
                   >
-                    {category.name}
+                    <span className="truncate">{category.name}</span>
                   </button>
                 ) : (
-                  <span aria-current="page">{category.name}</span>
+                  <span aria-current="page" className="truncate">
+                    {category.name}
+                  </span>
                 )}
               </li>
             ))}

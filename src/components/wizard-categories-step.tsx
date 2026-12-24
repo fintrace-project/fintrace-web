@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CategoryBrowser } from '@/components/category-browser'
 import { listedOrder, siblingNamed } from '@/core/categories'
+import { nameProblem } from '@/core/names'
 import {
   addCategory,
   draftCategories,
   draftRootId,
-  nameProblem,
   removeCategory,
   editCategory,
   type DraftCategory,

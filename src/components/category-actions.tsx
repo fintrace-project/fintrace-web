@@ -42,6 +42,7 @@ import {
   restorableCategories,
   searchCategories,
 } from '@/core/categories'
+import { nameMessage } from '@/core/names'
 import type { CategoryEditor } from '@/hooks/use-category-editor'
 import { useRestoreCategory } from '@/hooks/use-category-mutations'
 import { cn } from '@/lib/utils'
@@ -526,7 +527,7 @@ function NameForm({
     event.preventDefault()
     // Portalled, but React bubbles a submit up its own tree: from the operation form it would submit that too
     event.stopPropagation()
-    const problem = checkName?.(trimmed) ?? null
+    const problem = (checkName ?? nameMessage)(trimmed)
     setRefused(problem)
     if (problem === null) {
       onSubmit(trimmed, icon)
@@ -553,7 +554,6 @@ function NameForm({
                   setRefused(null)
                 }}
                 required
-                maxLength={30}
                 className="h-11"
               />
             </div>

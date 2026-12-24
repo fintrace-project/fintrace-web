@@ -33,6 +33,9 @@ export class DonutChart {
     this.chart.setOption({
       tooltip: {
         trigger: 'item',
+        // A tooltip never wraps by itself, and a slice's name may run to 60 characters
+        confine: true,
+        extraCssText: 'max-width: 16rem; white-space: normal; overflow-wrap: anywhere',
         valueFormatter: (value: number) => formatMoney(value, this.currency),
       },
       series: [

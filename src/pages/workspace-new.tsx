@@ -11,6 +11,7 @@ import { WizardAccountsStep } from '@/components/wizard-accounts-step'
 import { WizardCategoriesStep } from '@/components/wizard-categories-step'
 import { WizardWorkspaceStep } from '@/components/wizard-workspace-step'
 import { hasFieldErrors, type Workspace } from '@/core/api'
+import { nameMessage } from '@/core/names'
 import { defaultName, newDraft, type Draft } from '@/core/workspace-draft'
 import { apiPort, sendDraft, totalOf, type SendOutcome, type SendState } from '@/core/workspace-send'
 import { uploadStarted } from '@/core/import-upload'
@@ -76,6 +77,7 @@ export function WorkspaceNewPage() {
   const [failure, setFailure] = useState<Failure | null>(null)
   // A create Core refused, from either start, shown on the workspace step where the name and currency are
   const [sendError, setSendError] = useState<Error | null>(null)
+  const [refusedName, setRefusedName] = useState<string | null>(null)
   // State lags a double tap within one frame; the ref does not
   const busy = useRef(false)
   const { t } = useTranslation()
@@ -135,6 +137,11 @@ export function WorkspaceNewPage() {
 
   const submitWorkspace = (event: FormEvent) => {
     event.preventDefault()
+    const problem = nameMessage(name)
+    setRefusedName(problem)
+    if (problem !== null) {
+      return
+    }
     if (draft.start === 'empty') {
       goTo(EMPTY_EXPENSE_STEP)
     } else {
@@ -192,8 +199,10 @@ export function WorkspaceNewPage() {
             <WizardWorkspaceStep
               draft={draft}
               error={error}
+              refused={refusedName}
               onChange={(changed) => {
                 setDraft(changed)
+                setRefusedName(null)
                 setSendError(null)
               }}
             />

@@ -682,8 +682,8 @@ declare const messages: {
     }
     readonly nameProblem: {
       readonly required: "Enter a name"
-      readonly tooLong: "At most 30 characters"
-      readonly characters: "Start with a letter or digit; use letters, digits, spaces and - _ [ ] ( ) ' , & # @ №"
+      readonly tooLong: "At most 60 characters"
+      readonly characters: "Use visible characters; no tabs, special spaces or joined emoji"
       readonly duplicate: "A category here already has this name"
     }
     readonly categories: {

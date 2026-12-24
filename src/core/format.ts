@@ -158,10 +158,16 @@ export const formatPickerDay = (iso: string, today: string) =>
   )
 
 // Up to two letters: the first of each of the first two words, or the first two of a single word.
+// A name with neither letters nor digits shows its first symbol.
 export function initials(name: string): string {
-  const [first = '', second] = name.match(/[\p{L}\p{N}]+/gu) ?? []
-  const letters = second ? first.charAt(0) + second.charAt(0) : first.slice(0, 2)
-  return letters.toUpperCase()
+  const [first, second] = name.match(/[\p{L}\p{N}]+/gu) ?? []
+  if (first === undefined) {
+    const [symbol] = new Intl.Segmenter().segment(name)
+    return symbol?.segment ?? ''
+  }
+  // By code points, so a letter outside the Basic Multilingual Plane is not cut in half
+  const letters = second ? [[...first][0], [...second][0]] : [...first].slice(0, 2)
+  return letters.join('').toUpperCase()
 }
 
 // "Andrey Sosnov" from the token's names, or the username when the realm holds none
