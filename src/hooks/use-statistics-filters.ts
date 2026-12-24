@@ -56,18 +56,16 @@ export function useStatisticsFilters() {
 
   // A filter replaces the entry, so Back leaves the page rather than replaying every tap; `push` is for a step
   // Back should undo, such as drilling into a category
-  const update = (changes: Record<string, string | undefined>, push = false) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous)
-        for (const [key, value] of Object.entries(changes)) {
-          if (value === undefined) next.delete(key)
-          else next.set(key, value)
-        }
-        return next
-      },
-      { replace: !push },
-    )
+  // Built on the address as it stands, not on `params`: setParams' `previous` is the last render's, so a second filter
+  // picked before that render caught up would drop the first (a period lost to an Apply, seen in the browser flows)
+  const update = (changes: Record<string, string | undefined>, push = false) => {
+    const next = new URLSearchParams(globalThis.location.search)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === undefined) next.delete(key)
+      else next.set(key, value)
+    }
+    setParams(next, { replace: !push })
+  }
 
   return {
     workspaceId,
