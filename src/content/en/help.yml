@@ -1,0 +1,212 @@
+title: Help
+intro: >-
+  This page explains how fintrace works and how to use each part of it. If you are new, read the first three sections;
+  the rest can wait until you need it.
+
+sections:
+  - heading: How fintrace is organised
+    body:
+      - 'Everything you record is made of a few kinds of things:'
+      - - >-
+          A workspace is a complete, separate set of books. It has its own accounts, categories, history and default
+          currency, and nothing is shared between workspaces.
+        - >-
+          An account is a place that holds money: a bank account, a card, a safe or the cash in your wallet. Each
+          account holds one currency.
+        - >-
+          An operation is money coming in or going out: an expense or an income. It belongs to one account and one
+          category.
+        - A transfer moves money between two of your own accounts.
+        - A category says what an expense or income was for. Categories can contain other categories.
+        - >-
+          A recorded balance is what an account really held at a certain moment, as you counted it or read it on a
+          statement.
+      - >-
+        fintrace never stores a balance as a number to be adjusted. It works each one out from the balance you last
+        recorded and everything that came after it. When you correct an old entry, the figures that depend on it are
+        worked out again.
+
+  - heading: Creating a workspace
+    body:
+      - >-
+        Choose New workspace, give it a name and pick its default currency, the one its totals are shown in. Then
+        choose how to start:
+      - - >-
+          Start empty, and set up categories and accounts in the next steps. You get a starting set of expense and
+          income categories and three accounts: Current, Savings and Cash. Edit, remove or add to them before you
+          create the workspace.
+        - >-
+          Import history, to bring in records from another app first. You can then look through the categories and
+          accounts that arrived.
+      - >-
+        You can change the name and the default currency later in the workspace's settings. Most people need only one
+        workspace. A second one is useful for money you want to keep fully apart, such as a small business.
+        Only you can see your workspaces; they cannot be shared yet.
+      - >-
+        To move between workspaces, use the switcher at the top of the sidebar, or at the top of the screen on a
+        phone.
+
+  - heading: Importing your history
+    body:
+      - >-
+        fintrace can read a .mok file exported from MOK. The import brings in accounts, categories, operations,
+        transfers and balances in a single step.
+      - >-
+        Import works only while a workspace is new. The first thing you add yourself, even a single category or
+        account, closes import for that workspace for good. If that has already happened, create another workspace and
+        import there.
+      - >-
+        An import is all or nothing. If anything in the file is refused, nothing is saved, the workspace stays empty,
+        and the page lists the problems it found. You can fix the file and try again.
+      - >-
+        A large file can take a minute, so keep the page open. When the import finishes, you see how many records
+        arrived, along with notes about anything that was skipped. Compare a few balances with the original app before
+        you carry on, and keep the original file.
+
+  - heading: Accounts
+    body:
+      - >-
+        Add an account from the Accounts page. Enter what it holds today as its starting balance, using a negative
+        figure for a debt such as a credit card. If you leave the balance empty, the account starts from zero.
+      - >-
+        Open an account to see its own history, with its balance at the top. From there you can record a balance or
+        add an operation to that account.
+      - >-
+        The actions menu on an account lets you edit or archive it. Archive an account you no longer use: it keeps
+        its history and balance but takes no new entries. Archived accounts are listed separately on the Accounts
+        page, where you can restore them.
+
+  - heading: Adding expenses and income
+    body:
+      - >-
+        Choose Add operation, or the plus button in the middle of the bottom bar on a phone. Pick Expense, Income or
+        Transfer, enter the amount, and choose the account and category.
+      - - >-
+          Enter the amount without a minus sign. Whether it is an expense or an income decides which way it counts.
+        - >-
+          The accounts and categories you used recently come first. Use More to see all of them, or Search to find one
+          by name.
+        - If you do not choose a category, the operation is filed under Others.
+        - >-
+          The date is set to now. Change it to record something that happened earlier; adding old entries late is
+          normal, and balances and statistics take it into account.
+        - A comment is optional. Use it for anything you may want to remember later.
+
+  - heading: Transfers between your accounts
+    body:
+      - >-
+        When you move money from one of your accounts to another, such as taking out cash or paying off a card, record
+        a transfer rather than an expense and an income. Your total stays the same, and your spending is not counted
+        twice.
+      - >-
+        Choose the account the money leaves and the one it reaches. If they hold different currencies, enter both the
+        amount sent and the amount received; fintrace works out the rate from the two.
+      - >-
+        A transfer is a single entry seen from two sides. Editing or deleting it changes both accounts at once.
+      - >-
+        Statistics leave transfers out of income and expenses. There is one exception: when you filter Statistics to
+        exactly one account, the summary and cash flow count its transfers as money in and out, and the page says so.
+
+  - heading: Reading, editing and deleting the history
+    body:
+      - >-
+        The history lists entries by day, newest first. On a computer it is on the Overview page; on a phone it is
+        under Operations. Each account also has a history of its own.
+      - - Select an entry to open and edit it.
+        - >-
+          On a phone, swipe an entry left to delete it, or right to repeat it. On a computer, use the menu at the end
+          of the entry's row.
+        - >-
+          Repeating opens a new entry filled in from the old one and dated now, which is handy for regular payments.
+        - After deleting, you have a couple of seconds to choose Undo.
+        - >-
+          Several entries in a row with the same account and category are shown as one line with their total. Select
+          the line to see each of them.
+        - Filter the history by account or by category using the buttons above it.
+      - >-
+        Entries dated after today are marked Planned. They usually come from an import. Balances and statistics leave
+        them out until their day comes, and then count them on their own.
+
+  - heading: Keeping balances right
+    body:
+      - >-
+        It is easy to forget a purchase, so from time to time compare fintrace with the bank or with the cash in your
+        hand. If the figures differ, open the account, choose Record balance and enter what it really holds now.
+      - >-
+        From that moment, the account's balance is worked out from the figure you entered. The history shows your
+        recorded balance and, if there was a difference, an entry called Not accounted for. That is money that came or
+        went with no operation to explain it. It counts in the balance but not in your income or expenses.
+      - 'You can deal with a difference in two ways:'
+      - - >-
+          If you know what it was, select it to book it as an operation, and give it a category. You can also add a
+          missing operation with its real date, and the difference shrinks by that amount.
+        - If you do not know, leave it. The balance is right either way.
+      - >-
+        Only an account's latest recorded balance can be deleted. If you mistyped it, delete it and record it again.
+
+  - heading: Categories
+    body:
+      - >-
+        Expenses and income have separate categories, and each can have subcategories. A category's total includes
+        everything filed under its subcategories, so you can file in detail and still see the larger picture.
+      - >-
+        On a computer, Categories is in the sidebar. On a phone, open the workspace's settings and choose Categories.
+        Press and hold a category, or use its menu, to edit, move or archive it.
+      - - >-
+          Moving a category takes its subcategories with it, and past operations stay filed where they are. An expense
+          category cannot become an income category.
+        - >-
+          Archiving a category also archives its subcategories. Past operations keep their category, but nothing new
+          can be filed there. Restoring brings back one category at a time.
+        - >-
+          Others collects operations saved without a category. It cannot be edited, moved or archived.
+
+  - heading: The Overview page
+    body:
+      - >-
+        Overview is the first page of a workspace. It shows your total balance, this month's income and expenses,
+        where your money went, and how your spending is spread over the days of the year.
+      - >-
+        If you hold several currencies, the balance lists each one. Select a currency there to show the page's totals
+        in it.
+      - >-
+        In the calendar of daily activity, a stronger colour means a larger amount. Select a day to see its figures,
+        and open that day in the history from there.
+
+  - heading: Statistics
+    body:
+      - >-
+        Statistics looks at one period at a time: a month, a year or all time. You can also limit it to certain
+        accounts and choose the currency it is shown in. The filters apply to every tab.
+      - - >-
+          Summary shows income, expenses and what you saved, with your largest categories and accounts.
+        - >-
+          Categories breaks expenses or income down. Select a category to see what is inside it.
+        - Cash flow compares income and expenses month by month.
+        - Accounts shows balances at the end of the period, by account and by currency.
+        - >-
+          Habits shows which days and weekdays you spend the most on, and how often you spend nothing.
+
+  - heading: Several currencies
+    body:
+      - >-
+        Each account keeps its own currency, and its entries are always stored in it. Only totals are converted, when
+        accounts in different currencies are added together.
+      - >-
+        Conversion uses published reference rates. These can differ from what your bank charges, so treat a converted
+        total as a close estimate. An amount marked ≈ has been converted.
+      - >-
+        Past income and expenses are converted at the rate of their own day, not today's. A yearly change in a
+        converted balance therefore also includes movements in exchange rates.
+      - If there is no rate for a currency, it is left out of the total, and the page says which one is missing.
+
+  - heading: Archiving or deleting a workspace
+    body:
+      - "Both are in the workspace's settings, and they are very different:"
+      - - >-
+          Archiving makes the workspace read-only. Everything stays and can still be viewed, and you can unarchive it
+          at any time. A new workspace has nothing to archive until something has been added to it.
+        - >-
+          Deleting is final. The workspace and everything in it become unreachable at once and cannot be restored. You
+          are asked to type its name first, so that it cannot happen by accident.
+      - If you are not sure, archive it.

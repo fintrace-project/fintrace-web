@@ -3,6 +3,15 @@ declare const messages: {
   readonly app: {
     readonly name: "fintrace"
     readonly pageTitle: "{{page}} · fintrace"
+    readonly copyright: "© {{years}} fintrace"
+    readonly allRightsReserved: "© {{years}} fintrace. All rights reserved."
+    readonly versionShort: "v{{version}}"
+    readonly version: "Version {{version}}"
+    readonly versionBuild: "Version {{version}} (build {{build}})"
+    readonly devVersion: "dev"
+    readonly synced: "Synced {{ago}}"
+    readonly syncedNow: "Synced just now"
+    readonly about: "About fintrace"
   }
   readonly common: {
     readonly loading: "Loading…"
@@ -146,6 +155,13 @@ declare const messages: {
   readonly notFound: {
     readonly title: "Page not found"
     readonly back: "Go to your workspaces"
+  }
+  readonly info: {
+    readonly privacy: "Privacy"
+    readonly terms: "Terms"
+    readonly help: "Help"
+    readonly updated: "Last updated {{date}}"
+    readonly contents: "On this page"
   }
   readonly noAccess: {
     readonly title: "No access"

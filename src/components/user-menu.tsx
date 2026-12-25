@@ -46,6 +46,7 @@ function AccountMenu({
   children: ReactNode
 }) {
   const signOut = useRef<HTMLFormElement>(null)
+  const version = import.meta.env.APP_VERSION
   const { t } = useTranslation()
 
   return (
@@ -77,6 +78,11 @@ function AccountMenu({
             <LogOut aria-hidden />
             {t('account.signOut')}
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="flex justify-between gap-3 px-2 py-1.5 font-normal">
+            <span>{t('app.copyright', { years: import.meta.env.COPYRIGHT_YEARS })}</span>
+            <span>{version ? t('app.versionShort', { version }) : t('app.devVersion')}</span>
+          </DropdownMenuLabel>
         </DropdownMenuContent>
       </DropdownMenu>
     </>

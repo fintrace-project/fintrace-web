@@ -1,6 +1,7 @@
 import { Settings } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useMatch } from 'react-router'
+import { AppFooter } from '@/components/app-footer'
 import { AppSidebar } from '@/components/app-sidebar'
 import { AddOperationTab } from '@/components/operation-dialog'
 import { UserMenu } from '@/components/user-menu'
@@ -51,11 +52,15 @@ export function AppShell() {
   return (
     <div
       style={current && accentOf(current.id)}
-      className={cn('min-h-dvh md:flex md:pb-0', sections.length > 0 && 'pb-20', current && 'bg-(--ws-soft)')}
+      className={cn(
+        'flex min-h-dvh flex-col md:flex-row md:pb-0',
+        sections.length > 0 && 'pb-20',
+        current && 'bg-(--ws-soft)',
+      )}
     >
       <AppSidebar current={current} sections={sections} />
 
-      <div className="min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
         <header
           className={cn(
             'sticky top-0 z-20 flex items-center justify-between gap-3 bg-background px-4 py-3 md:hidden',
@@ -79,9 +84,12 @@ export function AppShell() {
 
         {/* w-full min-w-0: centred in a flex column, it would otherwise take its widest content's width and
             push the page past a phone's screen, rather than leave that content to scroll in its own box */}
-        <main className="mx-auto w-full max-w-6xl min-w-0 px-4 pt-2 pb-5 md:px-8 md:pt-7 md:pb-12">
+        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-2 pb-5 md:px-8 md:pt-7 md:pb-12">
           <Outlet />
         </main>
+        <div className="mx-auto w-full max-w-6xl px-4 pb-4 md:px-8 md:pb-8">
+          <AppFooter />
+        </div>
       </div>
 
       {sections.length > 0 && (

@@ -16,6 +16,9 @@ const yaml = (): Plugin => ({
   },
 })
 
+const FIRST_YEAR = 2026
+const year = new Date().getFullYear()
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), yaml()],
@@ -23,6 +26,14 @@ export default defineConfig({
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
+  },
+  // The version and build are the release's, set by the Dockerfile's build stage; empty in any other build
+  define: {
+    'import.meta.env.APP_VERSION': JSON.stringify(process.env.APP_VERSION ?? ''),
+    'import.meta.env.APP_BUILD': JSON.stringify(process.env.APP_BUILD ?? ''),
+    'import.meta.env.COPYRIGHT_YEARS': JSON.stringify(
+      year > FIRST_YEAR ? `${FIRST_YEAR}–${year}` : `${year}`,
+    ),
   },
   // Read by scripts/check-bundle-limits.ts; the image leaves it out
   build: {

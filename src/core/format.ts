@@ -234,6 +234,12 @@ export function formatSignedWholeMoney(amount: number, currency: string): string
   return format.format(amount).replace('-', '−')
 }
 
+const ago = new Intl.RelativeTimeFormat(undefined, { style: 'short' })
+
+// "2 min. ago", or in hours from an hour on
+export const formatMinutesAgo = (minutes: number) =>
+  minutes < 60 ? ago.format(-minutes, 'minute') : ago.format(-Math.floor(minutes / 60), 'hour')
+
 // Bytes, kilobytes or megabytes, the unit's name written by Intl in the user's language
 export function formatBytes(bytes: number): string {
   const [value, unit] =

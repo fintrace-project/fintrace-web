@@ -33,6 +33,24 @@ export const router = createBrowserRouter([
     loader: async (args) => ((await signedIn(args)) ? redirect('/workspaces') : null),
   },
   {
+    path: '/privacy',
+    lazy: { Component: () => import('@/pages/info').then((m) => m.PrivacyPage) },
+    ErrorBoundary: RouteErrorPage,
+    hydrateFallbackElement: blank,
+  },
+  {
+    path: '/terms',
+    lazy: { Component: () => import('@/pages/info').then((m) => m.TermsPage) },
+    ErrorBoundary: RouteErrorPage,
+    hydrateFallbackElement: blank,
+  },
+  {
+    path: '/help',
+    lazy: { Component: () => import('@/pages/info').then((m) => m.HelpPage) },
+    ErrorBoundary: RouteErrorPage,
+    hydrateFallbackElement: blank,
+  },
+  {
     path: '/',
     lazy: { Component: () => import('@/components/app-shell').then((m) => m.AppShell) },
     ErrorBoundary: RouteErrorPage,

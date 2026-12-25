@@ -11,7 +11,10 @@ EXPOSE 8080
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "8080", "--strictPort"]
 
 FROM dev AS build
-RUN npm run build \
+# The release's version and build number, shown in the UI; empty outside a release, which shows "dev"
+ARG APP_VERSION=
+ARG APP_BUILD=
+RUN APP_VERSION="$APP_VERSION" APP_BUILD="$APP_BUILD" npm run build \
  && rm -r dist/.vite \
  && find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.html' -o -name '*.svg' \) -exec gzip -9 -k {} +
 

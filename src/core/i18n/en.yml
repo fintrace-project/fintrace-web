@@ -5,6 +5,15 @@
 app:
   name: fintrace
   pageTitle: '{{page}} · fintrace'
+  copyright: '© {{years}} fintrace'
+  allRightsReserved: '© {{years}} fintrace. All rights reserved.'
+  versionShort: v{{version}}
+  version: Version {{version}}
+  versionBuild: Version {{version}} (build {{build}})
+  devVersion: dev
+  synced: Synced {{ago}}
+  syncedNow: Synced just now
+  about: About fintrace
 
 common:
   loading: Loading…
@@ -146,6 +155,14 @@ home:
 notFound:
   title: Page not found
   back: Go to your workspaces
+
+# The footer's links; the pages' own text is in src/content
+info:
+  privacy: Privacy
+  terms: Terms
+  help: Help
+  updated: Last updated {{date}}
+  contents: On this page
 
 noAccess:
   title: No access

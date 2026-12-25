@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { formatDateTime, initials } from './format'
+import { formatDateTime, formatMinutesAgo, initials } from './format'
+
+test('time ago is in minutes up to an hour, then in whole hours', () => {
+  expect(formatMinutesAgo(59)).toMatch(/59 min/)
+  expect(formatMinutesAgo(60)).toMatch(/1 hr/)
+  expect(formatMinutesAgo(179)).toMatch(/2 hr/)
+})
 
 describe('a time shown in New York', () => {
   beforeEach(() => {

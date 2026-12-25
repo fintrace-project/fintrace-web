@@ -1,0 +1,78 @@
+# Each claim follows what the services do today (docs/design-decisions.md §3.3, §3.6, §7.4). Change it with them.
+title: Privacy policy
+updated: '2026-12-25'
+intro: >-
+  fintrace is a personal finance ledger. It keeps what you enter or import so that it can show it back to you, and
+  uses it for nothing else. There is no advertising, no analytics and no tracking, and your data is not sold.
+
+sections:
+  - heading: What fintrace stores
+    body:
+      - - Your username, an internal identifier that links it to your sign-in account, and the date you first signed in.
+        - >-
+          What you record: workspaces, accounts, categories, operations, transfers, comments and recorded balances.
+        - >-
+          The history of changes to those records. Editing or deleting an entry keeps the earlier version in the
+          history until the whole workspace is erased.
+        - For an import, when it ran, how many records it brought and any problems it found.
+      - >-
+        Comments and names are free text. Avoid putting card numbers, passwords or other people's personal details in
+        them.
+
+  - heading: What it reads but does not keep
+    body:
+      - >-
+        Your first name, last name and email address come from the sign-in service, so that the app can show who is
+        signed in. They are not saved in fintrace's database. While you are signed in, the server also holds the
+        sign-in tokens they come from; those never reach the code running in your browser.
+      - >-
+        A file you import is copied to temporary storage, read, and deleted when the import ends. Only the records
+        taken from it stay.
+
+  - heading: Cookies and browser storage
+    body:
+      - 'fintrace uses only what it needs to work:'
+      - - A short-lived cookie while you are signing in.
+        - >-
+          A session cookie that keeps you signed in. A session ends after 7 days without use, and after 30 days in any
+          case.
+        - A cookie that remembers you have closed the cookie notice, for one year.
+        - The workspace you opened last, saved in your browser so that the app can return to it.
+      - The sign-in page is a separate service and sets cookies of its own on its own address.
+
+  - heading: Who else handles your data
+    body:
+      - - >-
+          The sign-in service, which holds your account and password. fintrace never sees your password.
+        - >-
+          Cloudflare, which carries traffic between your browser and the server. It decrypts requests on the way
+          through, so it can technically see what they contain.
+        - >-
+          The person who runs this fintrace server, who has access to its database.
+      - >-
+        Exchange rates come from public sources. Those requests carry currencies and dates only, never anything about
+        you.
+
+  - heading: Server logs
+    body:
+      - >-
+        The server keeps technical logs to find faults. They hold times, the addresses requested and internal
+        identifiers of users and workspaces.
+
+  - heading: How long data is kept
+    body:
+      - >-
+        Your records stay until you delete the workspace they are in. A deleted workspace becomes unreachable at once
+        and is erased with its history by a weekly job once 30 days have passed. It cannot be restored in the meantime.
+      - Archiving a workspace, an account or a category erases nothing.
+
+  - heading: Your choices
+    body:
+      - >-
+        You can correct any entry yourself, and delete a workspace in its settings. There is no export button and no
+        button to close your account yet. For a copy of your data, or to have your account removed, ask whoever gave
+        you access to fintrace.
+
+  - heading: Changes to this policy
+    body:
+      - When this policy changes, the date at the top changes with it.

@@ -1,5 +1,7 @@
 import { ArrowLeftRight, FileUp, LogIn, Wallet, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AppFooter } from '@/components/app-footer'
+import { PublicHeader } from '@/components/public-header'
 import { Button } from '@/components/ui/button'
 
 interface Feature {
@@ -18,13 +20,7 @@ export function HomePage() {
   const { t } = useTranslation()
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex h-14 w-full max-w-5xl items-center px-4">
-        <span className="font-semibold tracking-tight">{t('app.name')}</span>
-        {/* A plain link, not a router Link: sign-in is the BFF's route, a full page load. */}
-        <Button asChild variant="ghost" className="ml-auto h-11 md:h-8">
-          <a href="/auth/login">{t('home.signIn')}</a>
-        </Button>
-      </header>
+      <PublicHeader />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4">
         <section className="py-12 md:py-24">
@@ -51,9 +47,9 @@ export function HomePage() {
         </section>
       </main>
 
-      <footer className="mx-auto w-full max-w-5xl px-4 py-6 text-sm text-muted-foreground">
-        {t('app.name')}
-      </footer>
+      <div className="mx-auto w-full max-w-5xl px-4 pb-6">
+        <AppFooter />
+      </div>
     </div>
   )
 }

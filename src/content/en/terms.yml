@@ -1,0 +1,66 @@
+title: Terms of use
+updated: '2026-12-25'
+intro: >-
+  These terms cover your use of this fintrace server. By using it, you agree to them.
+
+sections:
+  - heading: What fintrace is
+    body:
+      - >-
+        fintrace is a ledger for your own records. It is not a bank or a payment service. It holds no money, moves no
+        money and does not connect to your bank.
+
+  - heading: Not financial advice
+    body:
+      - >-
+        Balances, totals, charts and conversions are computed from what you enter or import. They are information, not
+        financial, tax or legal advice. Check them against your bank's own statements before relying on them.
+      - >-
+        Converted amounts use published reference rates. They can differ from the rate your bank or card gives you.
+
+  - heading: Your account
+    body:
+      - - Access is by invitation. Use only the account you were given, and do not share it.
+        - Keep your password safe, and sign out on a device that other people use.
+        - If you think someone else has used your account, tell whoever gave you access.
+
+  - heading: Your data
+    body:
+      - >-
+        What you record remains yours. You allow fintrace to store and process it only to provide the service to you.
+        The privacy policy explains how.
+      - Record only information you have the right to record.
+
+  - heading: Acceptable use
+    body:
+      - 'Do not:'
+      - - try to reach data that belongs to someone else;
+        - disrupt or overload the service, or try to get around its limits;
+        - use it for anything unlawful.
+
+  - heading: Imports
+    body:
+      - >-
+        An import reads a file made by another app and may skip records it does not support. It reports what it
+        skipped. Compare the resulting balances with the original, and keep the original file.
+
+  - heading: Availability and liability
+    body:
+      - >-
+        fintrace is provided as it is, without a promise that it will always be available, free of errors or safe from
+        data loss. Keep your own copy of any record you cannot afford to lose.
+      - >-
+        As far as the law allows, whoever runs this server is not liable for losses that come from using fintrace or
+        from being unable to use it. Nothing here limits rights the law does not allow to be limited.
+
+  - heading: Ending your use
+    body:
+      - >-
+        You can stop at any time. Delete your workspaces in their settings, and ask whoever gave you access to remove
+        your account. Access may be withdrawn from anyone who breaks these terms.
+
+  - heading: Changes to these terms
+    body:
+      - >-
+        When these terms change, the date at the top changes with them. Continuing to use fintrace after that means
+        you accept the new version.
