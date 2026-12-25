@@ -12,18 +12,21 @@ import { accentOf } from '@/lib/accent'
 import { pill } from '@/lib/pill'
 import { cn } from '@/lib/utils'
 
-// A floating `YYYY-MM-DDTHH:mm`, nothing after now: Core refuses an operation dated in the future (4.18
-// may change that). A pill saying the day and the time: a phone opens its own native picker from it; from
-// md up, a popover holds a calendar, the time and Now.
+// A floating `YYYY-MM-DDTHH:mm`, nothing after now unless the entry already is (§4.5.1). A pill saying the
+// day and the time: a phone opens its own native picker from it; from md up, a popover holds a calendar, the
+// time and Now.
 export function DateTimePicker({
   workspaceId,
   value,
+  saved,
   onChange,
   invalid,
   fill = false,
 }: {
   workspaceId: string
   value: string
+  // The edited entry's own time: a planned one can keep it, or move anywhere before it
+  saved?: string
   onChange: (value: string) => void
   invalid: boolean
   // Alone on its line: takes the whole of it, the chevron at the far end
@@ -34,15 +37,17 @@ export function DateTimePicker({
   const shape = cn(pill, fill && 'w-full [&>svg]:ml-auto')
   const wide = useMediaQuery(WIDE)
   const [open, setOpen] = useState(false)
-  // The limit is now as of the last opening or Now, so a form left open a while still reaches the present
-  const [max, setMax] = useState(nowLocal)
-  const refreshMax = () => {
-    const now = nowLocal()
-    setMax(now)
-    return now
+  // As of the last opening or Now, so a form left open a while still reaches the present
+  const [now, setNow] = useState(nowLocal)
+  const refreshNow = () => {
+    const current = nowLocal()
+    setNow(current)
+    return current
   }
+  const max = saved !== undefined && saved > now ? saved : now
 
-  const today = max.slice(0, 10)
+  const today = now.slice(0, 10)
+  const lastDay = max.slice(0, 10)
   const date = value.slice(0, 10)
   const time = value.slice(11, 16)
   const day =
@@ -62,7 +67,8 @@ export function DateTimePicker({
     </>
   )
 
-  // A later time on today is pulled back to `max`, so picking today never lands in the future
+  // A later time on the last day is pulled back to `max`, so picking today for a new entry never lands in the
+  // future
   const pickDay = (next: string) => {
     const picked = `${next}T${time}`
     onChange(picked > max ? max : picked)
@@ -88,7 +94,7 @@ export function DateTimePicker({
           onChange={(event) => event.target.value && onChange(event.target.value)}
           // A tap alone opens the picker in some browsers only; Chrome focuses a hidden date segment instead
           onClick={(event) => {
-            refreshMax()
+            refreshNow()
             try {
               event.currentTarget.showPicker()
             } catch {
@@ -109,7 +115,7 @@ export function DateTimePicker({
       onOpenChange={(next) => {
         setOpen(next)
         if (next) {
-          refreshMax()
+          refreshNow()
         }
       }}
     >
@@ -131,8 +137,8 @@ export function DateTimePicker({
           selected={localDate(date)}
           defaultMonth={localDate(date)}
           onSelect={(picked) => pickDay(isoDate(picked))}
-          disabled={{ after: localDate(today) }}
-          endMonth={localDate(today)}
+          disabled={{ after: localDate(lastDay) }}
+          endMonth={localDate(lastDay)}
           captionLayout="dropdown"
           weekStartsOn={(firstDayOfWeek() % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6}
           autoFocus
@@ -144,7 +150,7 @@ export function DateTimePicker({
             variant="outline"
             size="sm"
             onClick={() => {
-              onChange(refreshMax())
+              onChange(refreshNow())
               setOpen(false)
             }}
           >
@@ -157,7 +163,7 @@ export function DateTimePicker({
             id={timeId}
             type="time"
             value={time}
-            max={date === today ? max.slice(11, 16) : undefined}
+            max={date === lastDay ? max.slice(11, 16) : undefined}
             onChange={(event) => event.target.value && onChange(`${date}T${event.target.value}`)}
             required
             className="h-9 w-28"

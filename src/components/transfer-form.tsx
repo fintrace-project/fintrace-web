@@ -230,6 +230,7 @@ function TransferFields({
         <DateTimePicker
           workspaceId={workspace.id}
           value={occurredAt}
+          saved={transfer && wallClockOf(transfer.occurredAt)}
           onChange={setOccurredAt}
           invalid={false}
           fill

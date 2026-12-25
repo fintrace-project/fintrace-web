@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { justBeforeAnchor } from '@/core/dates'
+import { isoDate, justBeforeAnchor } from '@/core/dates'
 import { useTranslation } from 'react-i18next'
 import { InitialsAvatar } from '@/components/initials-avatar'
 import { Pending } from '@/components/panel'
@@ -57,6 +57,9 @@ import { cn } from '@/lib/utils'
 type FeedItem = WorkspaceFeedItem | AccountFeedItem
 
 const rowLayout = 'flex min-h-14 w-full items-center gap-3 py-2.5'
+// A planned entry's row: its content faded, the row itself not, so the hover and the focus ring stay at full
+// strength
+const plannedRow = '*:opacity-70'
 // A row that opens its operation reaches the card's edges, so the tint under the pointer and the red strip a
 // swipe uncovers do too; the row's own padding puts its content back in line
 const bleed = '-mx-4 w-[calc(100%+2rem)] md:-mx-5 md:w-[calc(100%+2.5rem)]'
@@ -477,6 +480,7 @@ function RunRows({
   categoryName,
   accountName,
   inOwnAccount,
+  planned,
   expanded,
   onToggle,
   edit,
@@ -486,6 +490,7 @@ function RunRows({
   categoryName: string
   accountName: string
   inOwnAccount: boolean
+  planned: boolean
   expanded: boolean
   onToggle: () => void
   edit: (item: OperationItem) => (() => void) | undefined
@@ -505,7 +510,7 @@ function RunRows({
         type="button"
         aria-expanded={expanded}
         onClick={onToggle}
-        className="flex min-h-14 w-full items-center gap-3 py-2.5 text-left"
+        className={cn(rowLayout, 'text-left', planned && plannedRow)}
       >
         <RowAvatar
           main={{ id: first.categoryId, name: categoryName }}
@@ -546,7 +551,7 @@ function RunRows({
         <ul className="flex flex-col divide-y divide-foreground/10 border-t border-foreground/10 bg-inherit">
           {items.map((item) => {
             const onEdit = edit(item)
-            const layout = 'flex min-h-10 w-full items-center gap-3 py-1.5 pl-12'
+            const layout = cn('flex min-h-10 w-full items-center gap-3 py-1.5 pl-12', planned && plannedRow)
             const content = (
               <>
                 <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{item.comment}</span>
@@ -745,7 +750,9 @@ function FeedList({
     window.scrollTo(0, 0)
   }
 
-  const days = feedDays(items)
+  const [today] = useState(() => isoDate(new Date()))
+  // Planned is a day after today, never a later hour (§4.5.1), so a day's items are planned or not together
+  const days = feedDays(items).map((each) => ({ ...each, planned: each.day > today }))
 
   return (
     <div ref={list} className="flex flex-col gap-6 [overflow-anchor:none]">
@@ -757,11 +764,18 @@ function FeedList({
         failure={feed.isFetchPreviousPageError ? feed.error : null}
         fetchMore={fetchNewer}
       />
-      {days.map(({ day, items: ofDay }, index) => (
+      {days.map(({ day, items: ofDay, planned }, index) => (
         // A white panel per day on the page's tint, its items' tinted cards inside it
         <section key={day} className={dayPanel}>
           <div className="flex items-baseline justify-between gap-3 px-2">
-            <h2 className="text-caption font-bold text-muted-foreground">{formatFeedDay(day)}</h2>
+            <h2 className="text-caption font-bold text-muted-foreground">
+              {formatFeedDay(day)}{' '}
+              {planned && (
+                <span className="ml-1 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap">
+                  {t('feed.planned')}
+                </span>
+              )}
+            </h2>
             {/* A day cut by the window's edge would show too little, so it shows nothing until it is whole */}
             {!(index === 0 && feed.hasPreviousPage) && !(index === days.length - 1 && feed.hasNextPage) && (
               <span className="flex gap-2 text-xs text-muted-foreground">
@@ -782,6 +796,7 @@ function FeedList({
                     categoryName={categoryName(row.items[0]!.categoryId)}
                     accountName={accountName(row.items[0]!.accountId)}
                     inOwnAccount={account !== undefined}
+                    planned={planned}
                     expanded={expanded}
                     onToggle={() => toggle(row.items, expanded)}
                     edit={edit}
@@ -823,11 +838,20 @@ function FeedList({
                     // card's md:px-5 wins (conventions.md)
                     onEdit || onDelete || onBook
                       ? 'flex flex-col'
-                      : cn(rowLayout, 'not-pointer-coarse:pr-12 md:not-pointer-coarse:pr-13'),
+                      : cn(
+                          rowLayout,
+                          planned && plannedRow,
+                          'not-pointer-coarse:pr-12 md:not-pointer-coarse:pr-13',
+                        ),
                   )}
                 >
                   {(item.type === 'OPERATION' || item.type === 'TRANSFER') && onEdit ? (
-                    <EditableRow item={item} onEdit={onEdit} swipe={swipe} className={rowLayout}>
+                    <EditableRow
+                      item={item}
+                      onEdit={onEdit}
+                      swipe={swipe}
+                      className={cn(rowLayout, planned && plannedRow)}
+                    >
                       {content}
                     </EditableRow>
                   ) : onDelete ? (

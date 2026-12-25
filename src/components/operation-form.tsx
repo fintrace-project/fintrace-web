@@ -259,6 +259,7 @@ function OperationForm({
           <DateTimePicker
             workspaceId={workspace.id}
             value={occurredAt}
+            saved={original && wallClockOf(original)}
             onChange={setOccurredAt}
             invalid={!!errorOf('occurredAt')}
             fill={!!fixedAccount}

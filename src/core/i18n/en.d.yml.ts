@@ -330,6 +330,7 @@ declare const messages: {
     readonly empty: "No operations yet."
     readonly onDay: "Income and expenses on {{date}}"
     readonly allDays: "Show every day"
+    readonly planned: "Planned"
     readonly operationDeleted: "Operation deleted."
     readonly transferDeleted: "Transfer deleted."
     readonly undo: "Undo"

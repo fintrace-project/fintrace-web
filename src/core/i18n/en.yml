@@ -314,6 +314,7 @@ feed:
   empty: No operations yet.
   onDay: 'Income and expenses on {{date}}'
   allDays: Show every day
+  planned: Planned
   operationDeleted: Operation deleted.
   transferDeleted: Transfer deleted.
   undo: Undo
