@@ -1402,7 +1402,7 @@ export interface operations {
                     "*/*": components["schemas"]["TransferResponse"];
                 };
             };
-            /** @description Malformed body, `occurredAt` in the future, an amount that is not positive, or both legs on one account */
+            /** @description Malformed body, an amount that is not positive, or both legs on one account */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1569,7 +1569,7 @@ export interface operations {
                     "*/*": components["schemas"]["OperationResponse"];
                 };
             };
-            /** @description Malformed body, or `occurredAt` in the future */
+            /** @description Malformed body, or an amount that is not positive */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2092,7 +2092,7 @@ export interface operations {
                     "*/*": components["schemas"]["TransferResponse"];
                 };
             };
-            /** @description Malformed body, `occurredAt` in the future, an amount that is not positive, or both legs on one account */
+            /** @description Malformed body, an amount that is not positive, or both legs on one account */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2159,7 +2159,7 @@ export interface operations {
                     "*/*": components["schemas"]["OperationResponse"];
                 };
             };
-            /** @description Malformed body, or `occurredAt` in the future */
+            /** @description Malformed body, or an amount that is not positive */
             400: {
                 headers: {
                     [name: string]: unknown;
