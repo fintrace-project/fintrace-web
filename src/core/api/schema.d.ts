@@ -644,6 +644,8 @@ export interface components {
             defaultCurrency: string;
         };
         CreateTransferRequest: {
+            /** Format: uuid */
+            transferId?: string | null;
             /** Format: date-time */
             occurredAt: string;
             source: components["schemas"]["TransferLegRequest"];
@@ -651,6 +653,8 @@ export interface components {
             comment?: string | null;
         };
         CreateOperationRequest: {
+            /** Format: uuid */
+            id?: string | null;
             amount: number;
             /** Format: date-time */
             occurredAt: string;
@@ -797,6 +801,8 @@ export interface components {
             affectedCount: number;
         };
         CreateCategoryRequest: {
+            /** Format: uuid */
+            id?: string | null;
             name: string;
             /** Format: uuid */
             parentId: string;
@@ -825,13 +831,21 @@ export interface components {
             items: components["schemas"]["CategoryTreeNodeResponse"][];
         };
         CreateAccountRequest: {
+            /** Format: uuid */
+            id?: string | null;
             name: string;
             currency: string;
             icon?: string | null;
             initialBalance?: number | null;
+            /** Format: date-time */
+            initialBalanceAt?: string | null;
         };
         CreateBalanceAnchorRequest: {
+            /** Format: uuid */
+            id?: string | null;
             value: number;
+            /** Format: date-time */
+            occurredAt?: string | null;
         };
         BalanceAnchorResponse: {
             /** Format: uuid */
@@ -2590,9 +2604,9 @@ export interface operations {
     };
     createNewAccount: {
         parameters: {
-            query: {
-                /** @description The caller's IANA time zone; an initial balance is dated now at its offset */
-                timeZone: string;
+            query?: {
+                /** @description The caller's IANA time zone; without `initialBalanceAt` an initial balance is dated now at its offset */
+                timeZone?: string;
             };
             header?: never;
             path: {
@@ -2615,7 +2629,7 @@ export interface operations {
                     "*/*": components["schemas"]["AccountResponse"];
                 };
             };
-            /** @description Malformed body, unknown currency, or a missing or unknown `timeZone` */
+            /** @description Malformed body, unknown currency or `timeZone`, `initialBalance` with neither its time nor `timeZone`, or `initialBalanceAt` in the future or without `initialBalance` */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2752,9 +2766,9 @@ export interface operations {
     };
     createNewBalanceAnchor: {
         parameters: {
-            query: {
-                /** @description The caller's IANA time zone; the anchor is dated now at its offset */
-                timeZone: string;
+            query?: {
+                /** @description The caller's IANA time zone; without `occurredAt` the anchor is dated now at its offset */
+                timeZone?: string;
             };
             header?: never;
             path: {
@@ -2778,7 +2792,7 @@ export interface operations {
                     "*/*": components["schemas"]["BalanceAnchorResponse"];
                 };
             };
-            /** @description Malformed body, or a missing or unknown `timeZone` */
+            /** @description Malformed body, `occurredAt` in the future, an unknown `timeZone`, or neither of the two sent */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2810,7 +2824,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["CoreProblem"];
                 };
             };
-            /** @description The account is archived, or the workspace is */
+            /** @description The account is archived, or the workspace is; or `occurredAt` precedes the account's newest anchor */
             409: {
                 headers: {
                     [name: string]: unknown;
