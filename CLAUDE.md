@@ -107,7 +107,7 @@ own image — CI does the same:
 ```bash
 docker build -t fintrace-web:prod . && docker run -d --rm --name fw-prod -p 8180:8080 fintrace-web:prod
 docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -e WEB_URL=http://localhost:8180 \
-  -v "$PWD":/w -w /w mcr.microsoft.com/playwright:v1.64.1-noble npm run check:first-paint
+  -v "$PWD":/w -w /w mcr.microsoft.com/playwright:v1.66.1-noble npm run check:first-paint
 docker stop fw-prod
 ```
 
