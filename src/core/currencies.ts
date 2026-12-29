@@ -65,6 +65,16 @@ export function byShare<T extends { currency: string }>(
   return rows.toSorted((a, b) => (shareOf(a) === shareOf(b) ? 0 : shareOf(b) - shareOf(a)))
 }
 
+// A currency's converted figure, its share left out when some balances are debts and others are not: against a net
+// total a share runs past 100%, or turns negative for the savings, and says nothing
+export function convertedRow(converted: ConvertedAmount | undefined, currency: string) {
+  const row = converted?.byCurrency.find((each) => each.currency === currency)
+  const mixed =
+    converted?.byCurrency.some((each) => each.total > 0) &&
+    converted.byCurrency.some((each) => each.total < 0)
+  return row && mixed ? { ...row, share: null } : row
+}
+
 // What the figures leave out: each one's own currencies with money that Core could not convert, judged per figure
 // rather than against every held currency, since a category row holds only its own (4.13c). A zero leaves nothing
 // out, though Core sends one for every quiet currency and needs a rate even for it.

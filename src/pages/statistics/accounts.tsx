@@ -4,7 +4,7 @@ import { CoverageNote } from '@/components/coverage-note'
 import { InitialsAvatar } from '@/components/initials-avatar'
 import { LoadError } from '@/components/load-error'
 import { Panel, Pending } from '@/components/panel'
-import { byShare, nothingConverted, uncoveredIn } from '@/core/currencies'
+import { byShare, convertedRow, nothingConverted, uncoveredIn } from '@/core/currencies'
 import { formatBalance, formatMoney, formatShortDate } from '@/core/format'
 import { balancesAsOf, shownAccounts } from '@/core/statistics-filters'
 import { useAccountRows, useCurrencyTotals } from '@/hooks/use-accounts'
@@ -132,7 +132,7 @@ function ByCurrency({
             <CurrencyRow
               currency={currency}
               total={total}
-              share={converted?.byCurrency.find((row) => row.currency === currency)}
+              share={convertedRow(converted, currency)}
               target={converted?.currency}
             />
           </li>

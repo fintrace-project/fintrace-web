@@ -4,7 +4,7 @@ import { isoDate } from '@/core/dates'
 import { LoadError } from '@/components/load-error'
 import type { ConvertedAmount, CurrencyAmount, Workspace } from '@/core/api'
 import { CoverageNote } from '@/components/coverage-note'
-import { byShare, nothingConverted, uncoveredIn } from '@/core/currencies'
+import { byShare, convertedRow, nothingConverted, uncoveredIn } from '@/core/currencies'
 import {
   currencySymbol,
   formatMoney,
@@ -81,7 +81,7 @@ export function BalanceWidget({
               <CurrencyRow
                 currency={currency}
                 total={total}
-                share={converted?.byCurrency.find((row) => row.currency === currency)}
+                share={convertedRow(converted, currency)}
                 target={converted?.currency}
                 active={currency === display}
                 onPick={() => onPick(currency)}
@@ -144,7 +144,7 @@ export function CurrencyRow({
       ? undefined
       : ratio > 0 && ratio < 0.005
         ? t('totals.shareUnder', { share: formatPercent(0.01) })
-        : formatPercent(ratio).replace('-', '−')
+        : formatPercent(ratio)
   const rateText =
     foreign && rate !== undefined
       ? t('totals.rate', { symbol: currencySymbol(foreign.target), rate })
@@ -160,11 +160,10 @@ export function CurrencyRow({
 
   const content = (
     <>
-      {/* A negative share draws no bar and one above 1 a full one; the figure itself is announced below */}
       {ratio != null && (
         <span
           aria-hidden
-          style={{ ...accentOf(currency), width: `${Math.min(Math.max(ratio, 0), 1) * 100}%` }}
+          style={{ ...accentOf(currency), width: `${ratio * 100}%` }}
           className="absolute inset-y-0 left-0 bg-(--ws-soft)"
         />
       )}
