@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { isoDate } from '@/core/dates'
 import { LoadError } from '@/components/load-error'
 import type { ConvertedAmount, CurrencyAmount, Workspace } from '@/core/api'
+import { ChangeFigure } from '@/components/change-chip'
 import { CoverageNote } from '@/components/coverage-note'
+import type { BalanceChange } from '@/core/balance-change'
 import { byShare, convertedRow, nothingConverted, uncoveredIn } from '@/core/currencies'
 import {
   currencySymbol,
@@ -123,6 +125,7 @@ export function CurrencyRow({
   total,
   share,
   target,
+  change,
   active = false,
   onPick,
 }: {
@@ -130,6 +133,8 @@ export function CurrencyRow({
   total: number
   share: ConvertedAmount['byCurrency'][number] | undefined
   target: string | undefined
+  // Over a period, in the row's own currency
+  change?: BalanceChange
   active?: boolean
   onPick?: () => void
 }) {
@@ -154,7 +159,7 @@ export function CurrencyRow({
       ? t('totals.rateAndShare', { symbol: currencySymbol(foreign.target), rate, share: percent })
       : (rateText ?? percent)
   const row = cn(
-    'relative flex min-h-14 w-full items-center gap-3 overflow-hidden rounded-xl border bg-muted/50 px-2.5 py-2 text-left',
+    'relative flex min-h-15 w-full items-center gap-3 overflow-hidden rounded-xl border bg-muted/50 px-2.5 py-2 text-left',
     active ? 'border-(--ws)' : 'border-transparent',
   )
 
@@ -189,11 +194,14 @@ export function CurrencyRow({
           {whole}
           <span className="text-caption font-bold text-muted-foreground">{fraction}</span>
         </span>
-        {foreign && (
-          <span className="text-xs whitespace-nowrap text-muted-foreground">
-            {t('totals.converted', {
-              amount: formatMoney(foreign.share.total, foreign.target).replace('-', '−'),
-            })}
+        {/* One line for both, so a row is two lines tall with a change or without */}
+        {(change || foreign) && (
+          <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
+            {change && <ChangeFigure change={change} currency={currency} compact className="bg-card py-px" />}
+            {foreign &&
+              t('totals.converted', {
+                amount: formatMoney(foreign.share.total, foreign.target).replace('-', '−'),
+              })}
           </span>
         )}
       </span>
