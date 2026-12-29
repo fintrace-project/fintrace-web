@@ -2,14 +2,16 @@ import { useTranslation } from 'react-i18next'
 import { useParams, useSearchParams } from 'react-router'
 import { Pending } from '@/components/panel'
 import { AnchorArrows } from '@/components/anchor-arrows'
+import { ChangeFigure } from '@/components/change-chip'
 import { Feed } from '@/components/feed'
 import { LoadError } from '@/components/load-error'
 import { AddOperationButton } from '@/components/operation-dialog'
 import { PageHeader } from '@/components/page-header'
 import { RecordBalanceButton } from '@/components/record-balance-dialog'
-import type { Account } from '@/core/api'
+import type { Account, AccountBalance } from '@/core/api'
 import { formatBalance } from '@/core/format'
 import { useAccountBalances, useAccounts } from '@/hooks/use-accounts'
+import { CARD_DAYS, useAccountCard } from '@/hooks/use-account-card'
 import { useAccountFeed, useResetFeed } from '@/hooks/use-feed'
 import { useWorkspace } from '@/hooks/use-workspaces'
 import { NotFoundPage } from '@/pages/not-found'
@@ -45,11 +47,7 @@ export function AccountPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={account.name}
-        subtitle={
-          balance && (
-            <span className="block truncate">{t('feed.balance', { amount: formatBalance(balance) })}</span>
-          )
-        }
+        subtitle={balance && <BalanceSubtitle account={account} balance={balance} />}
         actions={
           !account.archived && (
             <>
@@ -62,6 +60,27 @@ export function AccountPage() {
       />
       <AccountFeed account={account} at={at} />
     </div>
+  )
+}
+
+// The balance and, as on the account's card, the last days' net; an archived account's has none
+function BalanceSubtitle({ account, balance }: { account: Account; balance: AccountBalance }) {
+  const { t } = useTranslation()
+  const { net } = useAccountCard(account, !account.archived)
+  return (
+    <span className="flex flex-wrap items-center gap-x-2">
+      <span className="truncate">{t('feed.balance', { amount: formatBalance(balance) })}</span>
+      {!!net && (
+        <span className="text-xs">
+          <ChangeFigure
+            change={{ amount: net, ratio: undefined }}
+            currency={account.currency}
+            className="bg-transparent p-0"
+          />{' '}
+          {t('change.lastDays', { count: CARD_DAYS })}
+        </span>
+      )}
+    </span>
   )
 }
 
