@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { BalanceChartView } from '@/components/balance-chart'
-import { ChangeChip } from '@/components/change-chip'
+import { ChangeLine } from '@/components/change-chip'
 import { ConvertedScope } from '@/components/converted-scope'
 import { ChartCoverageNote } from '@/components/coverage-note'
 import { Panel, Pending } from '@/components/panel'
@@ -19,8 +19,9 @@ import {
   type Preset,
 } from '@/core/charts/windows'
 import { addDays, isoDate } from '@/core/dates'
-import { formatShortDate, splitMoney } from '@/core/format'
+import { splitMoney } from '@/core/format'
 import { useCurrencyTotals } from '@/hooks/use-accounts'
+import { useBalanceChange } from '@/hooks/use-balance-change'
 import { useBalanceSeries } from '@/hooks/use-balance-series'
 
 // The overview's glance at the balance, every currency converted into the display one the balance widget picks
@@ -66,6 +67,13 @@ export function BalancePanel({ workspaceId, currency }: { workspaceId: string; c
         ? converted.total
         : undefined
       : amountIn(totals, currency)
+  // "All", or a span the history is shorter than: its start is the first month's, not a day with a balance
+  const wholeHistory = !!history.data?.buckets.length && window.from === span.from
+  const change = useBalanceChange(workspaceId, currency, window, {
+    wholeHistory,
+    enabled: !history.isPending,
+    headline: total === undefined ? undefined : totals,
+  })
   const figure = total === undefined ? undefined : splitMoney(total, currency)
 
   return (
@@ -93,10 +101,13 @@ export function BalancePanel({ workspaceId, currency }: { workspaceId: string; c
             </span>
           )}
         </p>
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <ChangeChip />
-          {t('overview.since', { date: formatShortDate(window.from) })}
-        </p>
+        {change !== null && (
+          <ChangeLine
+            change={change}
+            currency={currency}
+            start={wholeHistory ? { month: window.from } : { day: window.from }}
+          />
+        )}
       </div>
 
       {series.error ? (

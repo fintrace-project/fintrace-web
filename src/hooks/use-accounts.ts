@@ -32,16 +32,32 @@ export function useAccountBalances(workspaceId: string, asOf?: string) {
 
 // Every account's balance summed per currency by Core, archived accounts included as on the pages, and converted
 // into targetCurrency — the workspace's default when omitted — at the end of `asOf`, today when omitted. A new
-// target keeps the last figures on screen while it loads, but never another workspace's.
-export function useCurrencyTotals(workspaceId: string, targetCurrency?: string, asOf?: string) {
+// target keeps the last figures on screen while it loads, but never another workspace's. `since` asks for each
+// figure's change from the end of that day.
+export function useCurrencyTotals(
+  workspaceId: string,
+  targetCurrency?: string,
+  asOf?: string,
+  since?: string,
+  enabled = true,
+) {
   return useQuery({
-    queryKey: ['workspaces', workspaceId, 'balances', 'currencies', targetCurrency ?? null, asOf ?? null],
+    enabled,
+    queryKey: [
+      'workspaces',
+      workspaceId,
+      'balances',
+      'currencies',
+      targetCurrency ?? null,
+      asOf ?? null,
+      since ?? null,
+    ],
     queryFn: async ({ signal }) =>
       dataOf(
         await api.GET('/api/v1/workspaces/{workspaceId}/statistics/balances/currencies', {
           params: {
             path: { workspaceId },
-            query: { includeArchived: true, targetCurrency, asOf, timeZone: browserZone() },
+            query: { includeArchived: true, targetCurrency, asOf, since, timeZone: browserZone() },
           },
           signal,
         }),

@@ -181,8 +181,18 @@ overview:
   noExpenses: No expenses over the past year.
   allAccounts: All accounts →
   balance: Balance
-  since: vs {{date}}
   allCharts: All charts →
+
+change:
+  up: Up
+  down: Down
+  versus: vs {{date}}
+  since: since {{month}}
+  lastDays_one: in {{count}} day
+  lastDays_other: in {{count}} days
+  rowsVersus: Changes are vs {{date}}.
+  rowsSince: Changes are since {{month}}.
+  rowsSinceFirst: Changes are since each account's first month.
 
 accounts:
   empty: No accounts yet.

@@ -180,8 +180,18 @@ declare const messages: {
     readonly noExpenses: "No expenses over the past year."
     readonly allAccounts: "All accounts →"
     readonly balance: "Balance"
-    readonly since: "vs {{date}}"
     readonly allCharts: "All charts →"
+  }
+  readonly change: {
+    readonly up: "Up"
+    readonly down: "Down"
+    readonly versus: "vs {{date}}"
+    readonly since: "since {{month}}"
+    readonly lastDays_one: "in {{count}} day"
+    readonly lastDays_other: "in {{count}} days"
+    readonly rowsVersus: "Changes are vs {{date}}."
+    readonly rowsSince: "Changes are since {{month}}."
+    readonly rowsSinceFirst: "Changes are since each account's first month."
   }
   readonly accounts: {
     readonly empty: "No accounts yet."
