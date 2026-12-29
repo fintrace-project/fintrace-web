@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
 import { BalanceByYear } from '@/components/balance-by-year'
 import { BalanceChartView, CashflowChartView } from '@/components/balance-chart'
+import { ChangeLine } from '@/components/change-chip'
 import { ChartCoverageNote } from '@/components/coverage-note'
 import { InitialsAvatar } from '@/components/initials-avatar'
 import { LoadError } from '@/components/load-error'
@@ -10,6 +11,7 @@ import { Panel, Pending } from '@/components/panel'
 import { PeriodSummary } from '@/components/period-summary'
 import { TopCategoriesList } from '@/components/top-categories'
 import type { BalanceSeries, Cashflow } from '@/core/api'
+import { changeOf } from '@/core/balance-change'
 import {
   bucketEnd,
   cashflowFigures,
@@ -23,8 +25,9 @@ import {
 } from '@/core/charts/windows'
 import { dataGap, type DataGap } from '@/core/data-gap'
 import { formatBalance, formatMonthYear } from '@/core/format'
-import { balancesAsOf, shownAccounts } from '@/core/statistics-filters'
+import { balancesAsOf, changeStartOf, shownAccounts } from '@/core/statistics-filters'
 import { useAccountRows } from '@/hooks/use-accounts'
+import { usePeriodAmounts } from '@/hooks/use-balance-change'
 import { useBalanceSeries } from '@/hooks/use-balance-series'
 import { useCashflow } from '@/hooks/use-cashflow'
 import { useStatisticsFilters } from '@/hooks/use-statistics-filters'
@@ -134,6 +137,16 @@ export function SummaryTab() {
   )
 }
 
+// The balance's change over the whole period picked, under the chart's title
+function PeriodChange() {
+  const { workspaceId, window, accountIds, all, currency } = useStatisticsFilters()
+  const { amounts, from, error } = usePeriodAmounts(workspaceId, { window, accountIds, currency })
+  const change = amounts && changeOf(amounts, currency, all)
+  if (error || change === null) return null
+  const start = window ? { day: changeStartOf(window) } : from ? { month: from } : undefined
+  return <ChangeLine change={change} currency={currency} start={start} className="-mt-2" />
+}
+
 function Figures({
   window,
   gaps,
@@ -170,6 +183,7 @@ function Figures({
       {/* One time axis for both, one under the other at full width */}
       <div className="grid items-start gap-4">
         <Panel title={t(all ? 'charts.balanceInAll' : 'charts.balanceIn', { currency })} className="min-w-0">
+          <PeriodChange />
           <BalanceLine currency={currency} all={all} today={today} series={series} bounds={bounds} />
           {all && <ChartCoverageNote figures={seriesFigures(series)} />}
         </Panel>

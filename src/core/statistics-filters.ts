@@ -1,9 +1,13 @@
 import type { Account } from '@/core/api'
 import type { DateWindow } from '@/core/charts/windows'
+import { addDays } from '@/core/dates'
 
 // The day balances are read at: the period's end, or today while it runs and for all time (undefined, Core's today)
 export const balancesAsOf = (window: DateWindow | undefined, today: string) =>
   window && window.to < today ? window.to : undefined
+
+// The day whose closing balance a period's change starts from: the one before its first
+export const changeStartOf = (window: DateWindow) => addDays(window.from, -1)
 
 // The accounts a balance list shows: those picked, archived ones only when picked, else every open one; one
 // currency's alone when it is picked (`currency` undefined under All)
