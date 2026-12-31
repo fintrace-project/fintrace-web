@@ -955,6 +955,8 @@ export interface components {
             expense: components["schemas"]["CurrencyAmountsResponse"];
             net: components["schemas"]["CurrencyAmountsResponse"];
             count: components["schemas"]["CurrencyCountResponse"][];
+            netRatio: components["schemas"]["CurrencyRatioResponse"][];
+            convertedNetRatio?: number | null;
         };
         CashflowPerDayResponse: {
             income: components["schemas"]["CurrencyAmountsResponse"];
@@ -977,6 +979,8 @@ export interface components {
             net: components["schemas"]["CurrencyAmountsResponse"];
             netRatio: components["schemas"]["CurrencyRatioResponse"][];
             count: components["schemas"]["CurrencyCountResponse"][];
+            convertedExpenseRatio?: number | null;
+            convertedNetRatio?: number | null;
             perDay: components["schemas"]["CashflowPerDayResponse"];
         };
         CurrencyCountResponse: {
@@ -1013,6 +1017,7 @@ export interface components {
             accountId: string;
             currency: string;
             balance: number;
+            change?: number | null;
         };
         BalancesByAccountsResponse: {
             /** Format: date */
@@ -1052,8 +1057,8 @@ export interface components {
             page: components["schemas"]["PageCursors"];
         };
         WorkspaceFeedItemDTO: {
-            type?: components["schemas"]["FeedItemType"];
-            cursor?: string;
+            type: components["schemas"]["FeedItemType"];
+            cursor: string;
         } & (components["schemas"]["OperationFeedItemDTO"] | components["schemas"]["WorkspaceTransferFeedItemDTO"]);
         WorkspaceTransferFeedItemDTO: {
             cursor: string;
@@ -1080,8 +1085,8 @@ export interface components {
             items: components["schemas"]["AccountResponse"][];
         };
         AccountFeedItemDTO: {
-            type?: components["schemas"]["FeedItemType"];
-            cursor?: string;
+            type: components["schemas"]["FeedItemType"];
+            cursor: string;
         } & (components["schemas"]["OperationFeedItemDTO"] | components["schemas"]["AccountTransferFeedItemDTO"] | components["schemas"]["BalanceAnchorFeedItemDTO"] | components["schemas"]["DifferenceFeedItemDTO"]);
         AccountTransferFeedItemDTO: {
             cursor: string;
@@ -3230,6 +3235,7 @@ export interface operations {
                 /** @description The caller's IANA time zone; it decides which day is today */
                 timeZone: string;
                 asOf?: string;
+                since?: string;
                 includeArchived?: boolean;
             };
             header?: never;
@@ -3249,7 +3255,7 @@ export interface operations {
                     "*/*": components["schemas"]["BalancesByAccountsResponse"];
                 };
             };
-            /** @description Malformed `asOf` or `includeArchived`, or a missing or unknown `timeZone` */
+            /** @description Malformed `asOf`, `since` or `includeArchived`, `since` after `asOf`, or a missing or unknown `timeZone` */
             400: {
                 headers: {
                     [name: string]: unknown;
