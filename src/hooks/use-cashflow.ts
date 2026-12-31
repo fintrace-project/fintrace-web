@@ -17,6 +17,8 @@ import type { BalanceSeriesRequest } from '@/hooks/use-balance-series'
 export interface CashflowRequest extends BalanceSeriesRequest {
   // With exactly one account in `accountIds`, its transfers in count as income and out as expenses (§11.4)
   includeTransfers?: boolean
+  // Each with its whole subtree, as the feed's filter; transfers have no category and are left out (§11.4)
+  categoryIds?: string[]
 }
 
 // Income, expense, net and the operations per currency in each bucket, and the period's totals, all Core's.
@@ -27,9 +29,10 @@ export function useCashflow(workspaceId: string, request: CashflowRequest, enabl
 
 function cashflowQuery(
   workspaceId: string,
-  { granularity, from, to, accountIds, targetCurrency, includeTransfers }: CashflowRequest,
+  { granularity, from, to, accountIds, categoryIds, targetCurrency, includeTransfers }: CashflowRequest,
 ) {
   const accounts = accountIds?.length ? accountIds : undefined
+  const categories = categoryIds?.length ? categoryIds : undefined
   // Sent only when asked for, so every other request stays as it was
   const transfers = includeTransfers || undefined
   return queryOptions({
@@ -42,6 +45,7 @@ function cashflowQuery(
       from,
       to,
       accounts,
+      categories,
       transfers,
       targetCurrency,
     ],
@@ -55,6 +59,7 @@ function cashflowQuery(
               from,
               to,
               accountIds: accounts,
+              categoryIds: categories,
               targetCurrency,
               includeTransfers: transfers,
               timeZone: browserZone(),
@@ -156,10 +161,10 @@ export function useDaySpending(
   days: string[],
   today: string,
   targetCurrency: string | undefined,
-  accountIds: string[] | undefined,
+  { accountIds, categoryIds }: Pick<CashflowRequest, 'accountIds' | 'categoryIds'>,
   enabled: boolean,
 ) {
-  // No queries rather than disabled ones, which would still answer the unfiltered figures from the cache
+  // No queries rather than disabled ones, which would still answer the workspace's figures from the cache
   const asked = enabled && targetCurrency !== undefined ? days.filter((day) => day <= today) : []
   const years = [...new Set(asked.map((day) => Number(day.slice(0, 4))))]
   return useQueries({
@@ -168,6 +173,7 @@ export function useDaySpending(
         granularity: 'DAY',
         ...heatmapWindow(year, today),
         accountIds,
+        categoryIds,
         targetCurrency,
       }),
       // Another filter's totals must not stand over this one's rows while it loads

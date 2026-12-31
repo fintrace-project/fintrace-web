@@ -768,15 +768,14 @@ function FeedList({
   // Planned is a day after today, never a later hour (§4.5.1), so a day's items are planned or not together
   const days = feedDays(items).map((each) => ({ ...each, planned: each.day > today }))
 
-  // An account's feed is in its own currency, summed as it is; Core's cashflow takes no categories yet
-  const fromCore = account === undefined && !filter?.categoryIds?.length
   const spending = useDaySpending(
     workspaceId,
     days.map(({ day }) => day),
     today,
     currency,
-    filter?.accountIds,
-    fromCore,
+    { accountIds: filter?.accountIds, categoryIds: filter?.categoryIds },
+    // An account's feed is in its own currency, summed as it is
+    account === undefined,
   )
   const spentOn = (day: string, ofDay: FeedItem[], cut: boolean) => {
     const known = spending.byDay.get(day)
