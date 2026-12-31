@@ -6,7 +6,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { api, dataOf, type Cashflow } from '@/core/api'
+import { api, dataOf, type Cashflow, type CurrencyAmounts } from '@/core/api'
 import { yearOfMonths, type DateWindow } from '@/core/charts/windows'
 import { isoDate } from '@/core/dates'
 import { browserZone } from '@/core/time-zone'
@@ -147,6 +147,40 @@ function everyYear(results: UseQueryResult<Cashflow>[]) {
     days: results.every((result) => result.data) ? results.map((result) => result.data!) : undefined,
     error: results.find((result) => result.error)?.error ?? null,
   }
+}
+
+// Each day's expenses for the feed's day headers, a calendar year a request: a filtered feed can span more days than
+// Core's 2000 buckets, and the heatmap asks for the same years. Days after today are not asked for: Core counts none.
+export function useDaySpending(
+  workspaceId: string,
+  days: string[],
+  today: string,
+  targetCurrency: string | undefined,
+  accountIds: string[] | undefined,
+  enabled: boolean,
+) {
+  // No queries rather than disabled ones, which would still answer the unfiltered figures from the cache
+  const asked = enabled && targetCurrency !== undefined ? days.filter((day) => day <= today) : []
+  const years = [...new Set(asked.map((day) => Number(day.slice(0, 4))))]
+  return useQueries({
+    queries: years.map((year) => ({
+      ...cashflowQuery(workspaceId, {
+        granularity: 'DAY',
+        ...heatmapWindow(year, today),
+        accountIds,
+        targetCurrency,
+      }),
+      // Another filter's totals must not stand over this one's rows while it loads
+      placeholderData: undefined,
+    })),
+    combine: spendingByDay,
+  })
+}
+
+function spendingByDay(results: UseQueryResult<Cashflow>[]) {
+  const byDay = new Map<string, CurrencyAmounts>()
+  results.forEach(({ data }) => data?.buckets.forEach(({ start, expense }) => byDay.set(start, expense)))
+  return { byDay, loading: results.some((result) => result.isLoading) }
 }
 
 // The years the heatmap can show: one yearly cashflow over the whole history

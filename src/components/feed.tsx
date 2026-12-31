@@ -29,10 +29,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Account, AccountFeedItem, TransferFeedItem, TransferLeg, WorkspaceFeedItem } from '@/core/api'
 import {
-  dayTotals,
   feedDays,
   feedRows,
   runTotal,
+  spentIn,
+  spentOnScreen,
   type DifferenceItem,
   type OperationItem,
 } from '@/core/feed-rows'
@@ -46,6 +47,7 @@ import {
 } from '@/core/format'
 import { useAccounts } from '@/hooks/use-accounts'
 import { useAnchors } from '@/hooks/use-anchors'
+import { useDaySpending } from '@/hooks/use-cashflow'
 import { useCategories } from '@/hooks/use-categories'
 import { UNDO_WINDOW_MS, useUndoableDelete } from '@/hooks/use-undoable-delete'
 import { useWorkspace } from '@/hooks/use-workspaces'
@@ -684,10 +686,18 @@ interface FeedQuery {
   fetchPreviousPage: () => unknown
 }
 
+interface FeedFilter {
+  accountIds?: string[]
+  categoryIds?: string[]
+}
+
 // The window of pages Core answered, under their days, growing at whichever end the reader nears.
 // Core has ordered the items, so a day's are always adjacent; the day is the floating value's own
 // date, never derived through a time zone.
 function FeedList({
+  workspaceId,
+  currency,
+  filter,
   feed,
   items,
   account,
@@ -702,6 +712,10 @@ function FeedList({
   bookDifference,
   swipe,
 }: {
+  workspaceId: string
+  // The workspace's own, which a day's spending is shown in
+  currency: string | undefined
+  filter: FeedFilter | undefined
   feed: FeedQuery
   items: FeedItem[]
   account: Account | undefined
@@ -754,6 +768,23 @@ function FeedList({
   // Planned is a day after today, never a later hour (§4.5.1), so a day's items are planned or not together
   const days = feedDays(items).map((each) => ({ ...each, planned: each.day > today }))
 
+  // An account's feed is in its own currency, summed as it is; Core's cashflow takes no categories yet
+  const fromCore = account === undefined && !filter?.categoryIds?.length
+  const spending = useDaySpending(
+    workspaceId,
+    days.map(({ day }) => day),
+    today,
+    currency,
+    filter?.accountIds,
+    fromCore,
+  )
+  const spentOn = (day: string, ofDay: FeedItem[], cut: boolean) => {
+    const known = spending.byDay.get(day)
+    if (known) return spentIn(known)
+    // A day cut by the window's edge would show too little, so it shows nothing until it is whole
+    return cut || (spending.loading && day <= today) ? [] : spentOnScreen(ofDay)
+  }
+
   return (
     <div ref={list} className="flex flex-col gap-6 [overflow-anchor:none]">
       <FeedEdge
@@ -776,14 +807,15 @@ function FeedList({
                 </span>
               )}
             </h2>
-            {/* A day cut by the window's edge would show too little, so it shows nothing until it is whole */}
-            {!(index === 0 && feed.hasPreviousPage) && !(index === days.length - 1 && feed.hasNextPage) && (
-              <span className="flex gap-2 text-xs text-muted-foreground">
-                {dayTotals(ofDay).map(({ currency, amount }) => (
-                  <span key={currency}>{formatSignedMagnitude(Math.abs(amount), currency, amount >= 0)}</span>
-                ))}
-              </span>
-            )}
+            <span className="flex gap-2 text-xs text-muted-foreground">
+              {spentOn(
+                day,
+                ofDay,
+                (index === 0 && feed.hasPreviousPage) || (index === days.length - 1 && feed.hasNextPage),
+              ).map((spent) => (
+                <span key={spent.currency}>{formatSignedMagnitude(spent.amount, spent.currency, false)}</span>
+              ))}
+            </span>
           </div>
           <ul className="flex flex-col gap-2">
             {feedRows(ofDay).map((row) => {
@@ -928,6 +960,7 @@ function FeedList({
 export function Feed({
   workspaceId,
   feed,
+  filter,
   account,
   focus,
   toHead,
@@ -935,6 +968,8 @@ export function Feed({
 }: {
   workspaceId: string
   feed: FeedQuery
+  // What narrows the workspace's feed, so a day's spending is narrowed the same
+  filter?: FeedFilter
   account?: Account
   focus?: string
   toHead: () => void
@@ -1055,6 +1090,9 @@ export function Feed({
   return (
     <>
       <FeedList
+        workspaceId={workspaceId}
+        currency={workspace?.defaultCurrency}
+        filter={filter}
         feed={feed}
         items={items}
         account={account}

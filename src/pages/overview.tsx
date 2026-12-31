@@ -125,6 +125,7 @@ function Operations({ workspaceId }: { workspaceId: string }) {
       <Feed
         workspaceId={workspaceId}
         feed={filters.feed}
+        filter={filters}
         toHead={filters.toHead}
         empty={filters.filtered ? <FilteredEmpty filters={filters} /> : undefined}
       />

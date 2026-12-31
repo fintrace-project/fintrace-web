@@ -1,4 +1,4 @@
-import type { AccountFeedItem, WorkspaceFeedItem } from '@/core/api'
+import type { AccountFeedItem, CurrencyAmounts, WorkspaceFeedItem } from '@/core/api'
 import { localDateOf } from '@/core/time-zone'
 
 type FeedItem = WorkspaceFeedItem | AccountFeedItem
@@ -60,13 +60,28 @@ const SCALE = 10_000
 export const runTotal = (items: OperationItem[]) =>
   items.reduce((sum, item) => sum + Math.round(item.amount * SCALE), 0) / SCALE
 
-// A day's income less its expenses, per currency, as statistics count them: transfers are left out
-export function dayTotals(items: FeedItem[]): { currency: string; amount: number }[] {
+interface Spent {
+  currency: string
+  amount: number
+}
+
+// A day's expenses as Core counts them: one converted figure, or each currency's own when a rate is missing, since a
+// partial total would read as the whole. Nothing spent is an empty list.
+export function spentIn({ byCurrency, converted }: CurrencyAmounts): Spent[] {
+  const own = byCurrency.filter((each) => each.total !== 0)
+  if (own.length === 0) return []
+  if (converted && own.every((each) => converted.coveredCurrencies.includes(each.currency))) {
+    return [{ currency: converted.currency, amount: converted.total }]
+  }
+  return own.map(({ currency, total }) => ({ currency, amount: total }))
+}
+
+// The same per currency from the rows on screen, where Core's figure cannot be had. Transfers are left out
+export function spentOnScreen(items: FeedItem[]): Spent[] {
   const totals = new Map<string, number>()
   for (const item of items) {
-    if (item.type === 'OPERATION') {
-      const amount = Math.round(item.amount * SCALE) * (item.kind === 'INCOME' ? 1 : -1)
-      totals.set(item.currency, (totals.get(item.currency) ?? 0) + amount)
+    if (item.type === 'OPERATION' && item.kind === 'EXPENSE') {
+      totals.set(item.currency, (totals.get(item.currency) ?? 0) + Math.round(item.amount * SCALE))
     }
   }
   return [...totals].map(([currency, total]) => ({ currency, amount: total / SCALE }))

@@ -51,7 +51,8 @@ Adding a library outside this list needs the owner's agreement first.
   privacy policy, the terms and the help are documents, one YAML file each per language in `src/content/`
   (agreed 2026-12-25). Change them with the behaviour they describe, and the date of the first two with them.
 - **No money arithmetic in the client,** with four exceptions, all for showing only and never sent anywhere: a collapsed
-  run's and a day's total in the feeds, summed from what is on screen (agreed 2026-11-05), the rate a
+  run's total in the feeds, and a day's spending where Core's converted figure cannot be had, summed from what is on
+  screen (agreed 2026-11-05, 2026-12-31), the rate a
   transfer form's two typed amounts imply (agreed 2026-11-08), the balance a deleted anchor leaves —
   the current one less that anchor's difference, exact by §10.4 (agreed 2026-11-10), and the balance
   widget's rate chip and the Statistics picker's rates line turning Core's rate round, so every currency reads
