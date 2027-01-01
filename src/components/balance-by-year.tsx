@@ -74,11 +74,7 @@ export function BalanceByYear() {
         <Pending>{t('charts.empty')}</Pending>
       ) : (
         <>
-          <Headline
-            headline={yearsHeadline(series.data, figure)}
-            first={series.data.from.slice(0, 4)}
-            currency={currency}
-          />
+          <Headline headline={yearsHeadline(series.data, figure, bars, bar)} currency={currency} />
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="flex min-w-0 flex-col gap-2">
               {/* Room under the year-end labels, so a scrollbar drawn over the content never covers them */}
@@ -152,28 +148,19 @@ function YearChartView({
   return <div ref={element} className="h-72 w-full" />
 }
 
-function Headline({
-  headline,
-  first,
-  currency,
-}: {
-  headline: ReturnType<typeof yearsHeadline>
-  first: string
-  currency: string
-}) {
+function Headline({ headline, currency }: { headline: ReturnType<typeof yearsHeadline>; currency: string }) {
   if (!headline) return null
   const values = {
     total: money(headline.total, currency),
-    year: first,
+    year: headline.year,
     ...(headline.change !== undefined && { change: signedMoney(headline.change, currency) }),
-    ...(headline.changeRatio !== undefined && { percent: formatSignedPercent(headline.changeRatio) }),
   }
   const key =
     headline.change === undefined
       ? 'statistics.years.today'
-      : headline.changeRatio === undefined
-        ? 'statistics.years.headline'
-        : 'statistics.years.headlineRatio'
+      : headline.picked
+        ? 'statistics.years.headlineYear'
+        : 'statistics.years.headlineHistory'
   return (
     <p className="-mt-2 text-sm text-muted-foreground">
       <Trans

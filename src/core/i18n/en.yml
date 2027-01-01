@@ -405,13 +405,13 @@ statistics:
   years:
     title: Balance by year
     today: '<b>{{total}}</b> today'
-    headline: '<b>{{total}}</b> today · <change>{{change}}</change> since the start of {{year}}'
-    headlineRatio: '<b>{{total}}</b> today · <change>{{change}}</change> since the start of {{year}} ({{percent}})'
+    headlineYear: '<b>{{total}}</b> today · <change>{{change}}</change> in {{year}}'
+    headlineHistory: '<b>{{total}}</b> today · <change>{{change}}</change> since {{year}}'
     fullYear: '{{year}} · full year'
     soFar: '{{year}} · so far'
     allTime: 'All time · since {{year}}'
     overYear: '{{percent}} over the year'
-    overHistory: '{{percent}} since the start of {{year}}'
+    overHistory: '{{percent}} since {{year}}'
     start: Start
     end: End
     income: Income

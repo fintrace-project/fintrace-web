@@ -21,10 +21,12 @@ export interface YearBar {
   partial: boolean
 }
 
+// The balance today beside one change: the picked year's, or the whole history's, `year` then being its first
 export interface YearsHeadline {
   total: number
   change: number | undefined
-  changeRatio: number | undefined
+  year: string
+  picked: boolean
 }
 
 function figureOf(amounts: CurrencyAmounts, { all, currency }: YearFigure) {
@@ -58,16 +60,16 @@ export function yearBarsOf(series: BalanceSeries, figure: YearFigure, today: str
   return bars
 }
 
-export function yearsHeadline(series: BalanceSeries, figure: YearFigure): YearsHeadline | undefined {
-  if (series.buckets.length === 0) return undefined
-  const amount = figureOf(series.totals, figure)
-  return amount
-    ? {
-        total: amount.total,
-        change: amount.change ?? undefined,
-        changeRatio: amount.changeRatio ?? undefined,
-      }
-    : undefined
+export function yearsHeadline(
+  series: BalanceSeries,
+  figure: YearFigure,
+  bars: YearBar[],
+  picked: YearBar | undefined,
+): YearsHeadline | undefined {
+  const history = historyOf(series, figure, bars)
+  if (!history) return undefined
+  const { change, firstYear } = picked ? spanOf(picked) : history
+  return { total: history.end, change, year: firstYear, picked: picked !== undefined }
 }
 
 // What the side card shows: one year's bar, or the whole history when no bar is picked
